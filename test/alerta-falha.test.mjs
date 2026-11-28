@@ -209,6 +209,34 @@ describe('modo falhou', () => {
     expect(String(erro.message), 'token não pode vazar no erro').not.toContain(TOKEN);
   });
 
+  /* O teste anterior usa uma mensagem SEM o token — se o saneamento
+     (token → '***') virar identidade, ele continua passando. Estes
+     dois devolvem uma mensagem da API que CONTÉM o token: o erro que
+     o script lança (e que o CLI imprime no stderr, já saneado duas
+     vezes: em api() e no catch do CLI) tem de ter '***' e nunca o
+     token. */
+  describe('saneamento do token em erros que o CONTÊM', () => {
+    const mensagemComToken = `Bad credentials: ${TOKEN}`;
+
+    it('falhou com 403: erro contém *** e nunca o token', async () => {
+      const fetcher = async () => resposta(403, { message: mensagemComToken });
+      const erro = await falhou({ env: envBase, fetcher }).catch((e) => e);
+      expect(String(erro.message)).toContain('***');
+      expect(String(erro.message), 'token vazou no erro').not.toContain(TOKEN);
+    });
+
+    it('main com 401: o erro que chega ao stderr contém *** e nunca o token', async () => {
+      const fetcher = async () => resposta(401, { message: mensagemComToken });
+      const erro = await main({
+        argv: ['node', 'tools/alerta-falha.mjs', 'falhou'],
+        env: envBase,
+        fetcher,
+      }).catch((e) => e);
+      expect(String(erro.message)).toContain('***');
+      expect(String(erro.message), 'token vazou no erro').not.toContain(TOKEN);
+    });
+  });
+
   it('nenhuma chamada carrega o token em URL ou corpo', async () => {
     const { estado, fetcher } = servidorFake([issueAlerta()]);
     await falhou({ env: envBase, fetcher });
