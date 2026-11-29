@@ -25,10 +25,53 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const raiz = new URL('../', import.meta.url);
 /* Comentários HTML são inertes para o navegador — removidos antes das
-   checagens (documentação dentro do head cita <script>/<link>). */
-const html = readFileSync(new URL('index.html', raiz), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+   checagens (documentação dentro do head cita <script>/<link>).
+   A remoção roda ATÉ O PONTO FIXO: um comentário pode se remontar
+   depois de uma passada (ex.: `<!<!-- a -->-- b -->x` vira
+   `<!-- b -->x`, ainda com `<!--`) — repetir até o texto parar de
+   mudar garante que nada de comentário sobra. */
+export function removerComentariosHtml(input) {
+  let atual = input;
+  let anterior = '';
+  while (atual !== anterior) {
+    anterior = atual;
+    atual = atual.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return atual;
+}
+
+describe('removerComentariosHtml: ponto fixo, sem <!-- sobrando', () => {
+  it('comentário aninhado/remontado: <!<!-- a -->-- b -->x → x', () => {
+    expect(removerComentariosHtml('<!<!-- a -->-- b -->x')).toBe('x');
+  });
+
+  it('comentário normal no meio do texto é removido', () => {
+    expect(removerComentariosHtml('a <!-- c --> b')).toBe('a  b');
+  });
+
+  it('nunca deixa <!-- no resultado (entradas montadas desse jeito)', () => {
+    const casos = [
+      '<!<!-- a -->-- b -->x',
+      'a<!-- x --><!-- y -->b',
+      '<!<<!--< z -->!-- c -->w>',
+      'texto <!-- um <!-- dois --> tres --> fim',
+    ];
+    for (const caso of casos) {
+      const saida = removerComentariosHtml(caso);
+      // um comentário quebrado pode deixar '-->' órfão (nunca abre um
+      // novo comentário) — o contrato é não sobrar '<!--'
+      expect(saida, `entrada ${JSON.stringify(caso)}`).not.toContain('<!--');
+    }
+  });
+
+  it('texto sem comentário sai intacto', () => {
+    expect(removerComentariosHtml('<p>olá</p>')).toBe('<p>olá</p>');
+  });
+});
+
+const raiz = new URL('../', import.meta.url);
+const html = removerComentariosHtml(readFileSync(new URL('index.html', raiz), 'utf8'));
 
 const metaRe = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/gi;
 const metas = [...html.matchAll(metaRe)];
