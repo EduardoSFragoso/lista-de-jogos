@@ -194,6 +194,9 @@ npm run check    # formatação + lints — o que o CI roda (exige 100% verde)
    `https://SEU-USUARIO.github.io/NOME-DO-REPO/`
 
 > O repositório já tem `.nojekyll`, então o Pages serve os arquivos como estão (sem processamento Jekyll).
+> A CSP do site vai por `<meta http-equiv="Content-Security-Policy">` no `<head>` (o Pages não
+> manda cabeçalhos): `connect-src` só aceita a origem do Worker — se trocar de Worker, atualize
+> a CSP no `index.html` (outra URL é bloqueada de propósito).
 
 ## ☁️ Colocando o backend no ar (Neon + Cloudflare)
 

@@ -113,6 +113,13 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   passo "passou" tem `continue-on-error: true`; o monitor-health não
   comenta em Issue já aberta (`ALERTA_SEM_COMENTARIO=1`, roda a cada
   30 min) e tem o input `simular_falha` para provar o alerta à mão.
+- **CSP por meta no `index.html`**: o Pages não manda cabeçalhos HTTP,
+  então a política vai em `<meta http-equiv="Content-Security-Policy">`
+  no `<head>`, **antes de qualquer `<script>`/`<link>`** (travada por
+  `test/csp.test.mjs`). `connect-src` só aceita a origem do Worker (a
+  mesma do `monitor-health.yml`): trocar de Worker exige atualizar a
+  CSP — outra URL digitada no site é bloqueada de propósito. O meta
+  não suporta `frame-ancestors`, `report-uri` nem `sandbox`.
 - Assunto do commit: até 70 caracteres; detalhe no corpo.
 
 ## Armadilhas conhecidas

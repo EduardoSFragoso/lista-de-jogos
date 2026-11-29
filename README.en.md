@@ -179,6 +179,9 @@ npm run check    # formatting + lints — what CI runs (must be 100% green)
    `https://YOUR-USER.github.io/REPO-NAME/`
 
 > The repository already has a `.nojekyll` file, so Pages serves the files as-is (no Jekyll processing).
+> The site's CSP ships as a `<meta http-equiv="Content-Security-Policy">` in the `<head>` (Pages
+> sends no headers): `connect-src` only allows the Worker origin — if you switch Workers, update
+> the CSP in `index.html` (any other URL is blocked on purpose).
 
 ## ☁️ Bringing the backend up (Neon + Cloudflare)
 
