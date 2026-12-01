@@ -28,8 +28,8 @@ worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
 tools/           scripts vivos: audit-covers, backup-notas, ci-status,
                  fetch-covers, generate-seed, make-thumbs, pr-status,
                  restore-notas
-test/            vitest (backup-notas, covers, restore-notas, sync-db,
-                 worker, worker-rotas, workflows)
+test/            vitest (backup-notas, covers, frontend/main.js, restore-notas,
+                 sync-db, worker, worker-rotas, workflows)
 .github/         workflows (backup-notas, deploy-pages, deploy-worker,
                  lint, monitor-health, sync-neon)
 docs/            checklists: auditoria de infraestrutura e
@@ -150,6 +150,15 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   do sync-db de propósito — em push o valor fica vazio.
 - `main.js` (~728 linhas) é um monolito deliberado (i18n + render +
   modais): não refatorar sem rede de segurança nova e pedido explícito.
+  A rede de segurança atual é `test/frontend/*.test.mjs` (caracterização
+  com jsdom, só nesses arquivos via docblock `@vitest-environment`): o
+  `<body>` vem do index.html real, `db.js` é mockado com `vi.mock` e o
+  `fetch` global cobre o `data/games.json`. Comportamentos atuais
+  documentados nos testes (não são bugs a corrigir por conta própria):
+  busca não ignora acento; nav de letras é só A–Z (seção de dígito fica
+  sem entrada); no erro do PATCH a edição fica só em memória
+  (`persistEdits` não roda no catch); o fallback de carga não renderiza
+  porque escreve em `#status-line`, que não existe no index.html.
 - **Secrets no Cloudflare por dashboard criam versões pendentes** que
   desafinam do deploy (`wrangler secret put` falha com "latest version
   ... isn't currently deployed"). Caminho confiável, sem clipboard:
