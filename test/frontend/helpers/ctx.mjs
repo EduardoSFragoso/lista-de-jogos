@@ -4,18 +4,22 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
 import { vi } from 'vitest';
 
 const raizRepo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 const URL_API = 'https://lista-api.eduardosfragoso.workers.dev';
 
-/** <body> real do index.html do repositório, sem as tags <script>. */
+/** <body> real do index.html do repositório, sem as tags <script>.
+    A extração é feita pelo jsdom (parse de verdade, sem regex sobre HTML). */
 export function corpoDoIndex() {
   const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
-  const m = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-  if (!m) throw new Error('index.html sem <body>');
-  return m[1].replace(/<script[\s\S]*?<\/script>/gi, '');
+  const dom = new JSDOM(html);
+  dom.window.document.querySelectorAll('script').forEach((s) => s.remove());
+  const corpo = dom.window.document.body.innerHTML;
+  dom.window.close();
+  return corpo;
 }
 
 /* Fixture pequena (10 jogos): letras variadas, acento, título com title_pt,

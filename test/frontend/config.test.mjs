@@ -112,6 +112,36 @@ describe('modal de configuração', () => {
     expect(fetch).toHaveBeenCalledWith('data/games.json');
   });
 
+  it('o recarregamento pós-login acontece exatamente aos 800 ms (nem aos 799)', async () => {
+    await preparar({ api: false });
+    vi.useFakeTimers();
+    await importarMain();
+    document.querySelector('#config-btn').click();
+    const modal = document.getElementById('config-modal');
+    const urlInput = modal.querySelector('.modal-input');
+    const passInput = [...modal.querySelectorAll('.modal-input')].find(
+      (i) => i.type === 'password'
+    );
+    const saveBtn = modal.querySelector('.btn-neon');
+    urlInput.value = 'https://lista-api.eduardosfragoso.workers.dev';
+    passInput.value = 'segredo-do-admin';
+
+    saveBtn.click();
+    await esvaziarMicrotasks();
+    expect(saveBtn.textContent).toBe('CONECTADO ✓');
+    const chamadasIniciais = fetch.mock.calls.length; /* só a carga do boot */
+
+    vi.advanceTimersByTime(799);
+    /* aos 799 ms o modal segue aberto e loadGames ainda NÃO foi rechamado */
+    expect(document.getElementById('config-modal')).not.toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(chamadasIniciais);
+
+    vi.advanceTimersByTime(1);
+    await esvaziarMicrotasks();
+    expect(document.getElementById('config-modal')).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(chamadasIniciais + 1);
+  });
+
   it('COMPORTAMENTO ATUAL: "Sair e limpar URL" chama logout, setApiUrl("") e recarrega a lista', async () => {
     const db = await preparar({ api: false });
     vi.mocked(db.getApiUrl).mockReturnValue('https://api.exemplo.dev');
