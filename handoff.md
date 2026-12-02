@@ -193,6 +193,13 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
 
 ## Pendências
 
+- **Override temporário do `ws` em `worker/package.json`**
+  (`"overrides": { "ws": "8.23.0" }`): contorna o advisory high
+  GHSA-37g9-w4hg-h9qr (ws 8.0.0–8.22.2) que o wrangler puxa via
+  miniflare. **Remover** quando o miniflare do wrangler trouxer
+  `ws` >= 8.23.0 — conferir com `npm ls ws` em `worker/` e regenerar o
+  lock sem o override. A trava está em `test/dependencias.test.mjs`
+  (junto com a faixa do `cross-spawn` da raiz, GHSA-ghv9-86vm-4v8m).
 - 163 de 364 jogos sem `engine` preenchida (contados do
   `data/games.json` em 2026-11-26; aguardando lista). O rascunho
   `engine-faltando.txt` (na raiz, versionado) está
