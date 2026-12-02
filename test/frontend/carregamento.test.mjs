@@ -61,6 +61,8 @@ describe('carregamento da lista', () => {
     expect(porTitulo['Okami'].querySelector('.missing').textContent).toBe('a preencher');
     /* fetch global foi usado para o JSON estático */
     expect(fetch).toHaveBeenCalledWith('data/games.json');
+    /* o <script> do index.html não vaza para o DOM de teste */
+    expect(document.querySelectorAll('script')).toHaveLength(0);
   });
 
   it('mostra title_pt em pt-br e o título original em inglês', async () => {
@@ -244,6 +246,35 @@ describe('navegação por letra', () => {
     ]);
     expect(document.querySelectorAll('#letter-nav a, #letter-nav span.off')).toHaveLength(26);
     expect(document.querySelector('#letter-nav').getAttribute('aria-label')).toBe('LISTA DE JOGOS');
+  });
+
+  it('sectionLetter: título com espaço no início cai na seção da primeira letra visível', async () => {
+    await preparar({
+      api: false,
+      jogos: [
+        {
+          id: 99,
+          title: ' Zelda',
+          year: 1986,
+          platform: 'NES',
+          engine: null,
+          company: 'Nintendo',
+          genre: 'Aventura',
+          mode: '1 jogador',
+          rating: null,
+          review: null,
+        },
+      ],
+    });
+    await importarMain();
+
+    /* o .trim() de sectionLetter descarta o espaço: seção "Z", não "#" */
+    const header = document.getElementById('sec-z');
+    expect(header).not.toBeNull();
+    expect(header.textContent).toBe('Z');
+    expect(
+      [...document.querySelectorAll('#letter-nav a')].map((a) => a.getAttribute('href'))
+    ).toContain('#sec-z');
   });
 });
 
