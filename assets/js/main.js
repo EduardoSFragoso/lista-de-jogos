@@ -50,6 +50,7 @@ const I18N = {
     apiClear: 'Sair e limpar URL',
     modeLocal: '⊙ modo local',
     modeLocalTitle: 'Salvo apenas neste navegador (API desconectada)',
+    apiOffline: 'API indisponível — lista sem notas',
     localEditsConfirm: (n) =>
       `Este navegador tem ${n} edição(ões) local(is) (feitas sem a API ` +
       'conectada). Descartar agora e mostrar só os dados do banco? ' +
@@ -93,6 +94,7 @@ const I18N = {
     apiClear: 'Sign out and clear URL',
     modeLocal: '⊙ local mode',
     modeLocalTitle: 'Saved in this browser only (API disconnected)',
+    apiOffline: 'API unavailable — list without ratings',
     localEditsConfirm: (n) =>
       `This browser has ${n} local edit(s) (made with the API ` +
       'disconnected). Discard them now and show only the database data? ' +
@@ -102,6 +104,8 @@ const I18N = {
 
 let LANG = localStorage.getItem('lang') || 'pt-br';
 let GAMES = [];
+/* API configurada ficou indisponível e o fallback estático assumiu a lista */
+let apiOffline = false;
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -132,8 +136,9 @@ function updateModeBadge() {
   const badge = $('#mode-badge');
   if (!badge) return;
   const dict = I18N[LANG];
-  badge.hidden = apiConfigured();
-  badge.textContent = dict.modeLocal;
+  /* API configurada e fora do ar (fallback estático assumiu) → aviso visível */
+  badge.hidden = apiConfigured() && !apiOffline;
+  badge.textContent = apiOffline ? dict.apiOffline : dict.modeLocal;
   badge.title = dict.modeLocalTitle;
 }
 
@@ -678,6 +683,8 @@ function maybeDiscardLocalEdits() {
 }
 
 async function loadGames() {
+  /* nova tentativa: se a API responder, o aviso do selo some */
+  apiOffline = false;
   updateModeBadge();
   try {
     if (apiConfigured()) {
@@ -698,7 +705,10 @@ async function loadGames() {
       const res = await fetch('data/games.json');
       const data = await res.json();
       GAMES = data.games || [];
-      $('#status-line').textContent = `✖ ${err.message}`;
+      /* fallback assumiu: avisa o dono no selo (traduzido pelo applyI18n)
+         e segue para o renderList — nada de #status-line (não existe) */
+      apiOffline = true;
+      updateModeBadge();
     } catch (fallbackErr) {
       $('#count').textContent = 'erro ao carregar os jogos';
       console.error('[lista-de-jogos] fallback local também falhou:', fallbackErr);

@@ -2,7 +2,7 @@
 /* Caracterização do modal de configuração (login, logout) do main.js.
    Descreve o comportamento ATUAL (nenhum teste corrige o que parecer bug). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { esvaziarMicrotasks, importarMain, preparar } from './helpers/ctx.mjs';
+import { esvaziarMicrotasks, importarMain, JOGOS, preparar } from './helpers/ctx.mjs';
 
 vi.mock('../../assets/js/db.js', () => ({
   apiConfigured: vi.fn(),
@@ -140,6 +140,33 @@ describe('modal de configuração', () => {
     await esvaziarMicrotasks();
     expect(document.getElementById('config-modal')).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(chamadasIniciais + 1);
+  });
+
+  it('após um carregamento em que a API responde, o selo de aviso some', async () => {
+    const db = await preparar({ api: true });
+    /* primeira carga: API fora do ar → fallback + aviso no selo */
+    vi.mocked(db.fetchGames).mockRejectedValueOnce(new Error('fora do ar'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.useFakeTimers();
+    await importarMain();
+    const badge = document.querySelector('#mode-badge');
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe('API indisponível — lista sem notas');
+
+    /* próxima carga: a API responde (recarregamento do pós-login) */
+    vi.mocked(db.fetchGames).mockResolvedValue(JOGOS);
+    document.querySelector('#config-btn').click();
+    const modal = document.getElementById('config-modal');
+    modal.querySelector('.modal-input').value = 'https://lista-api.eduardosfragoso.workers.dev';
+    [...modal.querySelectorAll('.modal-input')].find((i) => i.type === 'password').value =
+      'segredo-do-admin';
+    modal.querySelector('.btn-neon').click();
+    await esvaziarMicrotasks();
+    vi.advanceTimersByTime(800);
+    await esvaziarMicrotasks();
+
+    expect(db.fetchGames).toHaveBeenCalledTimes(2);
+    expect(badge.hidden).toBe(true); /* sem estado preso: aviso sumiu */
   });
 
   it('COMPORTAMENTO ATUAL: "Sair e limpar URL" chama logout, setApiUrl("") e recarrega a lista', async () => {
