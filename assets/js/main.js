@@ -7,100 +7,10 @@
    ============================================================ */
 
 import { apiConfigured, fetchGames, getApiUrl, login, logout, patchGame, setApiUrl } from './db.js';
+import { I18N } from './i18n.js';
 
 /** Limite do review — igual ao whitelist do Worker (worker/src/index.js). */
 const MAX_REVIEW = 4000;
-
-const I18N = {
-  'pt-br': {
-    pageTitle: 'Lista de Jogos',
-    pageDescription: 'A lista de jogos que eu já joguei.',
-    title: 'LISTA DE JOGOS',
-    subtitle: 'os jogos que eu já joguei',
-    search: 'Buscar jogo...',
-    count: (n) => `${n} jogo${n === 1 ? '' : 's'} na lista`,
-    noResults: 'nenhum jogador encontrado — G A M E  O V E R',
-    footer: 'feito com muito tempo de tela',
-    missing: 'a preencher',
-    loading: 'CARREGANDO...',
-    labelYear: 'Ano de Lançamento',
-    labelPlatform: 'Plataforma',
-    labelEngine: 'Engine',
-    labelRating: 'Avaliação Pessoal',
-    labelCompany: 'Empresa',
-    labelGenre: 'Gênero',
-    labelMode: 'Modo de Jogo',
-    labelReview: 'Meu review',
-    ratingHint: 'clique nas estrelas para dar sua nota',
-    reviewPlaceholder: 'escreva o que você pensou do jogo...',
-    save: 'SALVAR',
-    saved: 'SALVO ✓',
-    copyNotes: 'COPIAR NOTAS SALVAS',
-    copied: 'COPIADO ✓',
-    close: 'Fechar (Esc)',
-    saveFailed: '✖ falhou na API — salvo local',
-    apiTitle: 'Configuração da API',
-    apiHint:
-      'URL do Worker (ex.: https://lista-api.seu-usuario.workers.dev) e a senha de admin (ADMIN_PASSWORD do deploy). A senha não é salva: ela abre uma sessão com cookie HttpOnly, válida por 7 dias. Sem API, o site roda em modo local.',
-    apiLabelUrl: 'URL da API',
-    apiLabelPassword: 'Senha de admin',
-    apiSave: 'ENTRAR',
-    apiConnected: 'CONECTADO ✓',
-    connectFailed: '✖ falha ao conectar',
-    apiClear: 'Sair e limpar URL',
-    modeLocal: '⊙ modo local',
-    modeLocalTitle: 'Salvo apenas neste navegador (API desconectada)',
-    apiOffline: 'API indisponível — lista sem notas',
-    localEditsConfirm: (n) =>
-      `Este navegador tem ${n} edição(ões) local(is) (feitas sem a API ` +
-      'conectada). Descartar agora e mostrar só os dados do banco? ' +
-      '"Cancelar" mantém as edições por cima dos dados do banco.',
-  },
-  en: {
-    pageTitle: 'Games List',
-    pageDescription: 'The list of games I have played.',
-    title: 'GAMES LIST',
-    subtitle: 'the games I have played',
-    search: 'Search game...',
-    count: (n) => `${n} game${n === 1 ? '' : 's'} on the list`,
-    noResults: 'no player found — G A M E  O V E R',
-    footer: 'made with lots of screen time',
-    missing: 'to be filled',
-    loading: 'LOADING...',
-    labelYear: 'Release year',
-    labelPlatform: 'Platform',
-    labelEngine: 'Engine',
-    labelRating: 'Personal rating',
-    labelCompany: 'Developer',
-    labelGenre: 'Genre',
-    labelMode: 'Mode',
-    labelReview: 'My review',
-    ratingHint: 'click the stars to rate',
-    reviewPlaceholder: 'write what you thought of the game...',
-    save: 'SAVE',
-    saved: 'SAVED ✓',
-    copyNotes: 'COPY SAVED NOTES',
-    copied: 'COPIED ✓',
-    close: 'Close (Esc)',
-    saveFailed: '✖ API failed — saved locally',
-    apiTitle: 'API configuration',
-    apiHint:
-      'Worker URL (e.g. https://lista-api.your-user.workers.dev) and the admin password (ADMIN_PASSWORD set at deploy). The password is never stored: it opens an HttpOnly session cookie, valid for 7 days. Without an API, the site runs in local mode.',
-    apiLabelUrl: 'API URL',
-    apiLabelPassword: 'Admin password',
-    apiSave: 'SIGN IN',
-    apiConnected: 'CONNECTED ✓',
-    connectFailed: '✖ failed to connect',
-    apiClear: 'Sign out and clear URL',
-    modeLocal: '⊙ local mode',
-    modeLocalTitle: 'Saved in this browser only (API disconnected)',
-    apiOffline: 'API unavailable — list without ratings',
-    localEditsConfirm: (n) =>
-      `This browser has ${n} local edit(s) (made with the API ` +
-      'disconnected). Discard them now and show only the database data? ' +
-      '"Cancel" keeps the edits overlaid on the database data.',
-  },
-};
 
 let LANG = localStorage.getItem('lang') || 'pt-br';
 let GAMES = [];
