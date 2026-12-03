@@ -157,8 +157,13 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   documentados nos testes (não são bugs a corrigir por conta própria):
   busca não ignora acento; nav de letras é só A–Z (seção de dígito fica
   sem entrada); no erro do PATCH a edição fica só em memória
-  (`persistEdits` não roda no catch); o fallback de carga não renderiza
-  porque escreve em `#status-line`, que não existe no index.html.
+  (`persistEdits` não roda no catch). **Corrigido em 2026-12** (mudança
+  autorizada pelo dono): o fallback da API agora renderiza a lista
+  estática e mostra o aviso "API indisponível — lista sem notas" no
+  `#mode-badge` (traduzido, some quando a API volta a responder) — antes
+  escrevia em `#status-line`, elemento inexistente, e a lista nunca
+  renderizava. Nenhum acesso a `#status-line` fica sem checagem de null
+  (o único restante é o do salvar do jogo, `if (status)`).
 - **Secrets no Cloudflare por dashboard criam versões pendentes** que
   desafinam do deploy (`wrangler secret put` falha com "latest version
   ... isn't currently deployed"). Caminho confiável, sem clipboard:

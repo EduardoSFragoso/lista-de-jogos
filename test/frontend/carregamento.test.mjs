@@ -96,22 +96,47 @@ describe('carregamento da lista', () => {
     expect(badge.hidden).toBe(true);
   });
 
-  it('COMPORTAMENTO ATUAL: API falhando carrega o fallback, mas a lista não renderiza porque #status-line não existe', async () => {
-    /* COMPORTAMENTO ATUAL (auditoria): no catch de loadGames, o fallback busca
-       data/games.json e em seguida escreve em $('#status-line') — elemento que
-       NÃO existe no index.html. A atribuição lança TypeError, cai no catch
-       interno ("erro ao carregar os jogos") e o return impede o renderList:
-       o fallback carrega os dados, mas o usuário não os vê. */
+  it('API falhando: o fallback do JSON renderiza a lista e o selo mostra o aviso traduzido', async () => {
+    /* COMPORTAMENTO NOVO (mudança autorizada pelo dono): antes, o fallback
+       escrevia em #status-line (elemento inexistente) e a lista nunca
+       renderizava. Agora o fallback assume e o #mode-badge avisa o dono. */
     const db = await preparar({ api: true });
     vi.mocked(db.fetchGames).mockRejectedValue(new Error('conexão recusada'));
+    const erroSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await importarMain();
+
+    /* a falha continua registrada no console */
+    expect(erroSpy).toHaveBeenCalled();
+    /* a lista estática é renderizada normalmente */
+    expect(fetch).toHaveBeenCalledWith('data/games.json');
+    expect(titulosNaLista()).toEqual(ORDEM_PT_BR);
+    expect(document.querySelector('#count').textContent).toBe('11 jogos na lista');
+    /* o selo fica visível com o aviso em PT */
+    const badge = document.querySelector('#mode-badge');
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe('API indisponível — lista sem notas');
+    /* o aviso troca de idioma junto com o resto */
+    document.querySelector('#lang-toggle').click();
+    expect(badge.textContent).toBe('API unavailable — list without ratings');
+  });
+
+  it('API e fallback falhando: contador de erro e nenhum selo de aviso', async () => {
+    const db = await preparar({ api: true });
+    vi.mocked(db.fetchGames).mockRejectedValue(new Error('fora do ar'));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('sem rede local');
+      })
+    );
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await importarMain();
 
-    expect(fetch).toHaveBeenCalledWith('data/games.json');
     expect(document.querySelector('#count').textContent).toBe('erro ao carregar os jogos');
-    /* a lista permanece no estado do boot (vazia, "nenhum jogador encontrado") */
+    /* sem renderList: a lista segue no estado do boot */
     expect(document.querySelectorAll('#game-list .game-item')).toHaveLength(0);
-    expect(document.querySelector('#game-list .empty-state')).not.toBeNull();
+    /* o selo de aviso NÃO aparece (não há lista nova a mostrar) */
+    expect(document.querySelector('#mode-badge').hidden).toBe(true);
   });
 
   it('descarta edições locais órfãs quando a API conecta e o dono confirma', async () => {
