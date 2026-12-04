@@ -8,6 +8,15 @@
 
 import { apiConfigured, fetchGames, getApiUrl, login, logout, patchGame, setApiUrl } from './db.js';
 import { I18N } from './i18n.js';
+import {
+  effGame as effGameComEdits,
+  filterGames,
+  gameTitle as titleFor,
+  groupByLetter,
+  hasEdits as temEdits,
+  metaLine as metaDe,
+  navLetters,
+} from './games.js';
 
 /** Limite do review — igual ao whitelist do Worker (worker/src/index.js). */
 const MAX_REVIEW = 4000;
@@ -64,29 +73,24 @@ function persistEdits() {
   localStorage.setItem(EDITS_KEY, JSON.stringify([...EDITS]));
 }
 
+/* wrappers finos: a lógica pura mora em games.js (prova por equivalência
+   de DOM e testes de caracterização); o estado (EDITS, LANG) fica aqui. */
 function effGame(game) {
-  const ed = EDITS.get(game.title);
-  return ed ? { ...game, ...ed } : game;
+  return effGameComEdits(game, EDITS);
 }
 
 function hasEdits(game) {
-  return EDITS.has(game.title);
+  return temEdits(game, EDITS);
 }
 
 /* ---------- i18n helpers de render ---------- */
 
 function gameTitle(game) {
-  // 'title' é o título ORIGINAL do jogo (em geral em inglês/lançamento).
-  // 'title_pt' é opcional: título existente no Brasil, mostrado em pt-br.
-  if (LANG === 'pt-br' && game.title_pt) return game.title_pt;
-  return game.title;
+  return titleFor(game, LANG);
 }
 
 function metaLine(game) {
-  const parts = [];
-  if (game.year) parts.push(game.year);
-  if (game.platform) parts.push(game.platform);
-  return parts;
+  return metaDe(game);
 }
 
 /* linha secundária: gênero · empresa · engine · modo (com tooltip da legenda) */
@@ -121,18 +125,13 @@ function renderSubLine(body, game, pre) {
 
 /* ---------- seções por letra + índice A-Z ---------- */
 
-function sectionLetter(title) {
-  const c = (title || '?').trim().charAt(0).normalize('NFD')[0].toUpperCase();
-  return /[A-Z0-9]/.test(c) ? c : '#';
-}
-
 function renderLetterNav() {
   const dict = I18N[LANG];
   const nav = $('#letter-nav');
   nav.innerHTML = '';
-  const letters = [...new Set(GAMES.map((g) => sectionLetter(gameTitle(g))))].sort();
+  const letters = navLetters(GAMES, gameTitle);
   for (const code of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')) {
-    if (letters.includes(code)) {
+    if (letters.has(code)) {
       const a = document.createElement('a');
       a.href = `#sec-${code.toLowerCase()}`;
       a.textContent = code;
@@ -471,10 +470,7 @@ function openModal(game) {
 function renderList(query = '') {
   const dict = I18N[LANG];
   const list = $('#game-list');
-  const q = String(query ?? '')
-    .trim()
-    .toLowerCase();
-  const filtered = q ? GAMES.filter((g) => gameTitle(g).toLowerCase().includes(q)) : GAMES;
+  const filtered = filterGames(GAMES, query, gameTitle);
 
   list.innerHTML = '';
   renderLetterNav();
@@ -489,18 +485,10 @@ function renderList(query = '') {
   }
 
   /* agrupa por letra inicial, em ordem alfabética dentro de cada seção */
-  const sections = new Map();
-  for (const game of filtered) {
-    const letter = sectionLetter(gameTitle(game));
-    if (!sections.has(letter)) sections.set(letter, []);
-    sections.get(letter).push(game);
-  }
-  for (const group of sections.values()) {
-    group.sort((a, b) => gameTitle(a).localeCompare(gameTitle(b), 'pt-br'));
-  }
+  const sections = groupByLetter(filtered, gameTitle);
 
   let seq = 0;
-  for (const [letter, games] of [...sections.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [letter, games] of sections) {
     const header = document.createElement('li');
     header.className = 'section-header';
     header.id = `sec-${letter.toLowerCase()}`;
