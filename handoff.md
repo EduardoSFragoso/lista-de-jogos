@@ -22,15 +22,18 @@ modal (zoom sem perda).
 
 ```text
 assets/          frontend (css, js, covers, fonts); em assets/js/,
-                 i18n.js (dicionários PT-BR/EN) e main.js (render)
+                 i18n.js (dicionários PT-BR/EN), games.js (funções puras
+                 de lista: título, seções, filtro, agrupamento) e
+                 main.js (render + estado)
 data/            games.json + sql pontuais
 worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
                  seed.sql)
 tools/           scripts vivos: audit-covers, backup-notas, ci-status,
                  fetch-covers, generate-seed, make-thumbs, pr-status,
                  restore-notas
-test/            vitest (backup-notas, covers, frontend/main.js, i18n,
-                 restore-notas, sync-db, worker, worker-rotas, workflows)
+test/            vitest (backup-notas, covers, frontend/main.js, games,
+                 i18n, restore-notas, sync-db, worker, worker-rotas,
+                 workflows)
 .github/         workflows (backup-notas, deploy-pages, deploy-worker,
                  lint, monitor-health, sync-neon)
 docs/            checklists: auditoria de infraestrutura e
