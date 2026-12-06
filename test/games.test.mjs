@@ -178,4 +178,15 @@ describe('navLetters', () => {
     expect(letras).toBeInstanceOf(Set);
     expect([...letras].sort()).toEqual(['#', 'A', 'B']);
   });
+
+  it('segue o título EXIBIDO (titleOf), não o title bruto', () => {
+    const jogos = [
+      { title: 'The Witcher', title_pt: 'O Bruxo' },
+      { title: 'Alpha', title_pt: 'Zeta' },
+    ];
+    const pt = navLetters(jogos, (g) => gameTitle(g, 'pt-br'));
+    expect([...pt].sort()).toEqual(['O', 'Z']);
+    const en = navLetters(jogos, (g) => gameTitle(g, 'en'));
+    expect([...en].sort()).toEqual(['A', 'T']);
+  });
 });
