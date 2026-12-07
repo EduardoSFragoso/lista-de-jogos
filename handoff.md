@@ -226,6 +226,18 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   site usa agora actions com runtime node24**; se um workflow falhar
   após o merge, conferir incompatibilidade de runtime nas actions de
   Pages antes de suspeitar do código.
+- **Política do Dependabot no `.github/dependabot.yml`** (2026-12-07):
+  cooldown `default-days: 7` e `semver-major-days: 14` nos 3 itens
+  (npm /, npm /worker, github-actions /); minor/patch agrupados em um
+  PR (grupos `npm-raiz-minor-patch`, `npm-worker-minor-patch`,
+  `actions-minor-patch`); majors ficam FORA dos grupos (um PR por
+  major). O cooldown vale só para **version updates** — security
+  updates continuam imediatos (default do GitHub: cooldown de 3 dias
+  também só version updates). Trava: `test/dependabot.test.mjs`.
+  Ressalva: o lock do lote acima foi gerado com
+  `npm install --before=2026-12-02T23:59:59Z`; ao aceitar PRs do
+  Dependabot daqui em diante, o cooldown de 7 dias substitui essa
+  política manual.
 - 163 de 364 jogos sem `engine` preenchida (contados do
   `data/games.json` em 2026-11-26; aguardando lista). O rascunho
   `engine-faltando.txt` (na raiz, versionado) está
