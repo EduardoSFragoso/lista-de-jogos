@@ -209,6 +209,18 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   `ws` >= 8.23.0 — conferir com `npm ls ws` em `worker/` e regenerar o
   lock sem o override. A trava está em `test/dependencias.test.mjs`
   (junto com a faixa do `cross-spawn` da raiz, GHSA-ghv9-86vm-4v8m).
+  Lote de 2026-12-04: segue temporário; com wrangler 4.171.1 +
+  miniflare 5.20261203.0-beta o `npm ls ws` ainda mostra
+  `ws@8.23.0 overridden`.
+- **Dependências e Actions atualizadas em lote (2026-12-04, 11 PRs do
+  Dependabot consolidados)**: raiz (vitest ^5.1.2, eslint ^10.16.0,
+  sharp ^0.35.6, stylelint ^18.2.0, @neondatabase/serverless ^1.2.2) e
+  worker (@neondatabase/serverless ^1.2.2, wrangler ^4.170.0). Actions
+  fixadas por SHA: `setup-node` v7.2.0, `configure-pages` v6.0.0,
+  `upload-pages-artifact` v5.0.0, `deploy-pages` v5.0.1 — **o deploy do
+  site usa agora actions com runtime node24**; se um workflow falhar
+  após o merge, conferir incompatibilidade de runtime nas actions de
+  Pages antes de suspeitar do código.
 - 163 de 364 jogos sem `engine` preenchida (contados do
   `data/games.json` em 2026-11-26; aguardando lista). O rascunho
   `engine-faltando.txt` (na raiz, versionado) está
