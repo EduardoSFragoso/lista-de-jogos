@@ -13,16 +13,16 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "jsdom": "31.0.1",
     "prettier": "^3.3.0",
-    "sharp": "^0.35.5",
-    "stylelint": "^18.1.0",
+    "sharp": "^0.35.6",
+    "stylelint": "^18.2.0",
     "stylelint-config-standard": "^41.1.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "type": "module",
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.1"
+    "@neondatabase/serverless": "^1.2.2"
   }
 }

@@ -11,10 +11,10 @@
     "sync-db": "node sync-db.mjs"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.1"
+    "@neondatabase/serverless": "^1.2.2"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.170.0"
   },
   "overrides": {
     "ws": "8.23.0"
