@@ -92,8 +92,26 @@ describe('configuração do Dependabot', () => {
     ]);
   });
 
-  it('(b) cada entrada tem cooldown.default-days >= 7 e semver-major-days >= 14', () => {
-    for (const u of updates) {
+  it('(a) github-actions: cooldown SÓ com default-days (>= 7), sem nenhuma chave semver-*', () => {
+    /* O Dependabot recusa semver-major-days em github-actions:
+       "The property '#/updates/2/cooldown/semver-major-days' is not
+       supported for the package ecosystem 'github-actions'." Os parâmetros
+       semver-* (major/minor/patch) existem só para ecossistemas com SemVer
+       (npm, pip etc.); github-actions não tem SemVer — ver
+       https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+       (seção "Configuration of cooldown"). */
+    const actions = updates.find((u) => u['package-ecosystem'] === 'github-actions');
+    expect(actions, 'entrada github-actions').toBeTruthy();
+    const chaves = Object.keys(actions.cooldown);
+    expect(chaves.filter((c) => c.startsWith('semver-'))).toEqual([]);
+    expect(Number(actions.cooldown['default-days'])).toBeGreaterThanOrEqual(7);
+  });
+
+  it('(b) entradas npm têm cooldown.default-days >= 7 e semver-major-days >= 14', () => {
+    /* npm suporta SemVer: default-days 7 (espera mínima) e majors esperam 14. */
+    const npm = updates.filter((u) => u['package-ecosystem'] === 'npm');
+    expect(npm).toHaveLength(2);
+    for (const u of npm) {
       expect(u.cooldown, `cooldown em ${u.directory}`).toBeTruthy();
       expect(Number(u.cooldown['default-days'])).toBeGreaterThanOrEqual(7);
       expect(Number(u.cooldown['semver-major-days'])).toBeGreaterThanOrEqual(14);

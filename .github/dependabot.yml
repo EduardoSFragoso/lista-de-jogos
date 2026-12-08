@@ -1,6 +1,7 @@
 # Atualização automática de dependências e actions
-# Política: espera mínima de 7 dias (14 para majors) e minor/patch
-# agrupados — majors ficam de fora dos grupos (um PR por major).
+# Política: espera mínima de 7 dias (14 para majors no npm) e
+# minor/patch agrupados — majors ficam de fora dos grupos (um PR por
+# major). github-actions aceita só default-days (sem SemVer).
 # O cooldown vale só para version updates; security updates seguem
 # imediatos (documentação: dependabot-options-reference).
 version: 2
@@ -31,7 +32,6 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-      semver-major-days: 14
     groups:
       actions-minor-patch:
         update-types: ['minor', 'patch']
