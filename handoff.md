@@ -226,14 +226,22 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   site usa agora actions com runtime node24**; se um workflow falhar
   após o merge, conferir incompatibilidade de runtime nas actions de
   Pages antes de suspeitar do código.
-- **Política do Dependabot no `.github/dependabot.yml`** (2026-12-07):
-  cooldown `default-days: 7` e `semver-major-days: 14` nos 3 itens
-  (npm /, npm /worker, github-actions /); minor/patch agrupados em um
-  PR (grupos `npm-raiz-minor-patch`, `npm-worker-minor-patch`,
+- **Política do Dependabot no `.github/dependabot.yml`** (2026-12-07,
+  corrigida em 2026-12-08): cooldown `default-days: 7` e
+  `semver-major-days: 14` nas entradas **npm** (/ e /worker);
+  na entrada **github-actions** o cooldown tem SÓ `default-days: 7`
+  (os parâmetros semver-* só valem para ecossistemas com SemVer — o
+  Dependabot recusou `semver-major-days` em github-actions no merge do
+  PR 58). Minor/patch agrupados em um PR (grupos
+  `npm-raiz-minor-patch`, `npm-worker-minor-patch`,
   `actions-minor-patch`); majors ficam FORA dos grupos (um PR por
   major). O cooldown vale só para **version updates** — security
   updates continuam imediatos (default do GitHub: cooldown de 3 dias
   também só version updates). Trava: `test/dependabot.test.mjs`.
+  **Lição**: depois de QUALQUER mudança no dependabot.yml, conferir
+  Insights → Dependency graph → Dependabot — o validador do Dependabot
+  só roda depois do merge (nossos testes de regex/parser não pegam
+  regras por ecossistema).
   Ressalva: o lock do lote acima foi gerado com
   `npm install --before=2026-12-02T23:59:59Z`; ao aceitar PRs do
   Dependabot daqui em diante, o cooldown de 7 dias substitui essa
