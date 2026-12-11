@@ -202,16 +202,14 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
 
 ## Pendências
 
-- **Override temporário do `ws` em `worker/package.json`**
-  (`"overrides": { "ws": "8.23.0" }`): contorna o advisory high
-  GHSA-37g9-w4hg-h9qr (ws 8.0.0–8.22.2) que o wrangler puxa via
-  miniflare. **Remover** quando o miniflare do wrangler trouxer
-  `ws` >= 8.23.0 — conferir com `npm ls ws` em `worker/` e regenerar o
-  lock sem o override. A trava está em `test/dependencias.test.mjs`
-  (junto com a faixa do `cross-spawn` da raiz, GHSA-ghv9-86vm-4v8m).
-  Lote de 2026-12-07: segue temporário; com wrangler 4.170.0 +
-  miniflare 5.20261129.0-beta o `npm ls ws` ainda mostra
-  `ws@8.23.0 overridden`.
+- **Override do `ws` REMOVIDO (2026-12-11)**: o miniflare do wrangler
+  4.171.0 (5.20261201.0-beta) pina `ws` 8.23.1, que corrige o advisory
+  high GHSA-37g9-w4hg-h9qr sem override. `worker/package.json` não tem
+  mais `overrides`; `npm ls ws` em `worker/` mostra `ws@8.23.1` sem
+  `overridden`. A trava em `test/dependencias.test.mjs` passou a provar
+  que NÃO há override e que o ws do lock vem da dependência exata do
+  miniflare (junto com a faixa do `cross-spawn` da raiz,
+  GHSA-ghv9-86vm-4v8m).
 - **Dependências e Actions atualizadas em lote (2026-12-07, 11 PRs do
   Dependabot consolidados)**: raiz (vitest ^5.1.2, eslint ^10.16.0,
   sharp ^0.35.6, stylelint ^18.2.0, @neondatabase/serverless ^1.2.2) e
