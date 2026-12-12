@@ -9,6 +9,7 @@
 import { apiConfigured, fetchGames, getApiUrl, login, logout, patchGame, setApiUrl } from './db.js';
 import { I18N } from './i18n.js';
 import {
+  computeEdits,
   effGame as effGameComEdits,
   filterGames,
   gameTitle as titleFor,
@@ -16,6 +17,7 @@ import {
   hasEdits as temEdits,
   metaLine as metaDe,
   navLetters,
+  notesText,
   starsText,
 } from './games.js';
 
@@ -319,6 +321,44 @@ function openModal(game) {
   panel.appendChild(hero);
 
   /* metadados: somente-leitura (a avaliação pessoal é o que se edita) */
+  panel.appendChild(buildModalFields(eff, dict));
+
+  /* nota por estrelas */
+  const ratingPicker = buildRatingPicker(eff, dict);
+  panel.appendChild(ratingPicker.label);
+  panel.appendChild(ratingPicker.stars);
+
+  /* review */
+  const review = buildReviewEditor(eff, dict);
+  panel.appendChild(review.label);
+  panel.appendChild(review.textarea);
+  panel.appendChild(review.counter);
+
+  /* ações */
+  const { actions } = buildModalActions(game, dict, ratingPicker.getRating, review.getText);
+  panel.appendChild(actions);
+
+  review.textarea.focus({ preventScroll: true });
+}
+
+function buildModalActions(game, dict, getRating, getText) {
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'btn-neon';
+  saveBtn.textContent = dict.save;
+  saveBtn.addEventListener('click', buildSaveHandler(game, dict, saveBtn, getRating, getText));
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn-ghost';
+  copyBtn.textContent = dict.copyNotes;
+  copyBtn.addEventListener('click', buildCopyHandler(dict, copyBtn));
+  actions.append(saveBtn, copyBtn);
+  return { actions };
+}
+
+function buildModalFields(eff, dict) {
   const fields = document.createElement('div');
   fields.className = 'modal-fields';
   [
@@ -331,13 +371,13 @@ function openModal(game) {
   ].forEach(([labelKey, , value]) => {
     fields.appendChild(fieldRowStatic(dict, labelKey, value));
   });
-  panel.appendChild(fields);
+  return fields;
+}
 
-  /* nota por estrelas */
+function buildRatingPicker(eff, dict) {
   const ratingLabel = document.createElement('p');
   ratingLabel.className = 'modal-label modal-rating-label';
   ratingLabel.textContent = `${dict.labelRating} (${dict.ratingHint})`;
-  panel.appendChild(ratingLabel);
 
   const stars = document.createElement('div');
   stars.className = 'modal-stars';
@@ -359,20 +399,19 @@ function openModal(game) {
     starBtns.forEach((star, j) => star.classList.toggle('lit', j < (rating || 0)));
   }
   paintStars();
-  panel.appendChild(stars);
+  return { label: ratingLabel, stars, getRating: () => rating };
+}
 
-  /* review */
+function buildReviewEditor(eff, dict) {
   const reviewLabel = document.createElement('p');
   reviewLabel.className = 'modal-label modal-rating-label';
   reviewLabel.textContent = dict.labelReview;
-  panel.appendChild(reviewLabel);
 
   const textarea = document.createElement('textarea');
   textarea.className = 'review-answer modal-answer review-detail';
   textarea.placeholder = dict.reviewPlaceholder;
   textarea.maxLength = MAX_REVIEW;
   textarea.value = eff.review || '';
-  panel.appendChild(textarea);
 
   /* contador de caracteres do review */
   const counter = document.createElement('span');
@@ -383,26 +422,14 @@ function openModal(game) {
   };
   textarea.addEventListener('input', updateCount);
   updateCount();
-  panel.appendChild(counter);
+  return { label: reviewLabel, textarea, counter, getText: () => textarea.value };
+}
 
-  /* ações */
-  const actions = document.createElement('div');
-  actions.className = 'modal-actions';
-  const saveBtn = document.createElement('button');
-  saveBtn.type = 'button';
-  saveBtn.className = 'btn-neon';
-  saveBtn.textContent = dict.save;
-  saveBtn.addEventListener('click', async () => {
-    const ed = {};
-    if (apiConfigured()) {
-      /* na API, manda rating/review mesmo para LIMPAR (null) */
-      if (game.rating !== rating) ed.rating = rating;
-      const review = textarea.value.trim();
-      if ((game.review || '') !== review) ed.review = review || null;
-    } else {
-      if (rating) ed.rating = rating;
-      if (textarea.value.trim()) ed.review = textarea.value.trim();
-    }
+function buildSaveHandler(game, dict, saveBtn, getRating, getText) {
+  return async () => {
+    const apiMode = apiConfigured();
+    /* na API, manda rating/review mesmo para LIMPAR (null) */
+    const ed = computeEdits(game, getRating(), getText(), apiMode);
     const flash = (txt) => {
       saveBtn.textContent = txt;
       setTimeout(() => (saveBtn.textContent = dict.save), 1200);
@@ -434,24 +461,12 @@ function openModal(game) {
       flash(dict.saved);
     }
     renderList($('#search').value);
-  });
-  const copyBtn = document.createElement('button');
-  copyBtn.type = 'button';
-  copyBtn.className = 'btn-ghost';
-  copyBtn.textContent = dict.copyNotes;
-  copyBtn.addEventListener('click', () => {
-    const lines = GAMES.filter(hasEdits).map((g) => {
-      const e = EDITS.get(g.title);
-      const bits = [];
-      if (e.rating) bits.push(`nota: ${e.rating} estrela(s)`);
-      if (e.review) bits.push(`review: ${e.review}`);
-      const fixes = Object.entries(e)
-        .filter(([k]) => !['rating', 'review'].includes(k))
-        .map(([k, v]) => `${k}: ${v}`);
-      if (fixes.length) bits.push(`campos: ${fixes.join('; ')}`);
-      return `${g.title} — ${bits.join(' — ')}`;
-    });
-    const text = lines.length ? lines.join('\n\n') : '(nenhuma nota salva)';
+  };
+}
+
+function buildCopyHandler(dict, copyBtn) {
+  return () => {
+    const text = notesText(GAMES, EDITS);
     navigator.clipboard.writeText(text).then(
       () => {
         copyBtn.textContent = dict.copied;
@@ -459,11 +474,7 @@ function openModal(game) {
       },
       () => prompt('Copie abaixo:', text)
     );
-  });
-  actions.append(saveBtn, copyBtn);
-  panel.appendChild(actions);
-
-  textarea.focus({ preventScroll: true });
+  };
 }
 
 /* ---------- render ---------- */
