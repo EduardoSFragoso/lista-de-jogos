@@ -74,3 +74,8 @@ export function groupByLetter(games, titleOf) {
 export function navLetters(games, titleOf) {
   return new Set(games.map((g) => sectionLetter(titleOf(g))));
 }
+
+/** Texto de estrelas do rating: n cheias + (5 - n) vazias. */
+export function starsText(rating) {
+  return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+}
