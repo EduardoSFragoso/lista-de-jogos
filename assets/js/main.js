@@ -16,6 +16,7 @@ import {
   hasEdits as temEdits,
   metaLine as metaDe,
   navLetters,
+  starsText,
 } from './games.js';
 
 /** Limite do review — igual ao whitelist do Worker (worker/src/index.js). */
@@ -467,6 +468,93 @@ function openModal(game) {
 
 /* ---------- render ---------- */
 
+function renderEmptyState(list, dict) {
+  const li = document.createElement('li');
+  li.className = 'empty-state';
+  li.textContent = dict.noResults;
+  list.appendChild(li);
+  $('#count').textContent = dict.count(0);
+}
+
+function buildSectionHeader(letter) {
+  const header = document.createElement('li');
+  header.className = 'section-header';
+  header.id = `sec-${letter.toLowerCase()}`;
+  header.textContent = letter;
+  return header;
+}
+
+/* abre o modal por clique e por teclado (Enter e Espaço com preventDefault) */
+function addOpenListeners(li, game) {
+  const open = () => openModal(game);
+  li.addEventListener('click', open);
+  li.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  });
+}
+
+function buildCardBody(game, eff, seq, dict, metaParts) {
+  /* vertical: num → título → estrelas → resto */
+  const body = document.createElement('div');
+  body.className = 'game-body';
+
+  const num = document.createElement('span');
+  num.className = 'num';
+  num.textContent = String(seq).padStart(3, '0');
+  body.appendChild(num);
+
+  /* título + estrelas empilhados (layout vertical) */
+  const titleRow = document.createElement('span');
+  titleRow.className = 'title-row';
+  const title = document.createElement('span');
+  title.className = 'title';
+  title.textContent = gameTitle(eff);
+  titleRow.appendChild(title);
+
+  if (eff.rating) {
+    const r = document.createElement('span');
+    r.className = 'rating';
+    r.textContent = starsText(eff.rating);
+    titleRow.appendChild(r);
+  }
+  body.appendChild(titleRow);
+
+  const sub = renderSubLine(body, eff, metaParts);
+
+  if (!eff.rating && !metaParts.length && !sub && !hasEdits(game)) {
+    const miss = document.createElement('span');
+    miss.className = 'missing';
+    miss.textContent = dict.missing;
+    titleRow.appendChild(miss);
+  }
+  return body;
+}
+
+function buildGameItem(game, seq, dict) {
+  const eff = effGame(game);
+  const li = document.createElement('li');
+  li.className = 'game-item clickable';
+  li.tabIndex = 0;
+  addOpenListeners(li, game);
+
+  /* Capa do jogo: arquivo estático assets/covers/<id>.jpg|.png|.webp,
+     anexada ao li ANTES do body (ordem no DOM). */
+  const cover = document.createElement('img');
+  cover.className = 'cover';
+  attachCover(cover, eff.id, /* thumb, só no card */ true);
+  li.appendChild(cover);
+
+  const metaParts = metaLine(eff);
+  li.appendChild(buildCardBody(game, eff, seq, dict, metaParts));
+
+  if (eff.review) li.classList.add('has-review');
+  if (hasEdits(game)) li.classList.add('edited');
+  return li;
+}
+
 function renderList(query = '') {
   const dict = I18N[LANG];
   const list = $('#game-list');
@@ -476,11 +564,7 @@ function renderList(query = '') {
   renderLetterNav();
 
   if (filtered.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'empty-state';
-    li.textContent = dict.noResults;
-    list.appendChild(li);
-    $('#count').textContent = dict.count(0);
+    renderEmptyState(list, dict);
     return;
   }
 
@@ -489,76 +573,10 @@ function renderList(query = '') {
 
   let seq = 0;
   for (const [letter, games] of sections) {
-    const header = document.createElement('li');
-    header.className = 'section-header';
-    header.id = `sec-${letter.toLowerCase()}`;
-    header.textContent = letter;
-    list.appendChild(header);
-
+    list.appendChild(buildSectionHeader(letter));
     for (const game of games) {
       seq++;
-      const eff = effGame(game);
-      const li = document.createElement('li');
-      li.className = 'game-item clickable';
-      li.tabIndex = 0;
-      const open = () => openModal(game);
-      li.addEventListener('click', open);
-      li.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
-      });
-
-      /* vertical: num → título → estrelas → resto */
-      const body = document.createElement('div');
-      body.className = 'game-body';
-
-      const num = document.createElement('span');
-      num.className = 'num';
-      num.textContent = String(seq).padStart(3, '0');
-      body.appendChild(num);
-
-      /* Capa do jogo: arquivo estático assets/covers/<id>.jpg|.png|.webp. */
-      {
-        const cover = document.createElement('img');
-        cover.className = 'cover';
-        attachCover(cover, eff.id, /* thumb, só no card */ true);
-        li.appendChild(cover);
-      }
-
-      const metaParts = metaLine(eff);
-
-      /* título + estrelas empilhados (layout vertical) */
-      const titleRow = document.createElement('span');
-      titleRow.className = 'title-row';
-      const title = document.createElement('span');
-      title.className = 'title';
-      title.textContent = gameTitle(eff);
-      titleRow.appendChild(title);
-
-      if (eff.rating) {
-        const r = document.createElement('span');
-        r.className = 'rating';
-        r.textContent = '★'.repeat(eff.rating) + '☆'.repeat(5 - eff.rating);
-        titleRow.appendChild(r);
-      }
-      body.appendChild(titleRow);
-
-      const sub = renderSubLine(body, eff, metaParts);
-      li.appendChild(body);
-
-      if (eff.review) li.classList.add('has-review');
-
-      if (!eff.rating && !metaParts.length && !sub && !hasEdits(game)) {
-        const miss = document.createElement('span');
-        miss.className = 'missing';
-        miss.textContent = dict.missing;
-        titleRow.appendChild(miss);
-      }
-
-      if (hasEdits(game)) li.classList.add('edited');
-      list.appendChild(li);
+      list.appendChild(buildGameItem(game, seq, dict));
     }
   }
 
