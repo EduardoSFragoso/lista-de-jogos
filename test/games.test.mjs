@@ -483,3 +483,103 @@ describe('notesText (texto do botão copiar notas, extraído do openModal)', () 
     expect(notesText([{ title: 'A' }], edits)).toBe('A — ');
   });
 });
+
+describe('modal montado pelo main.js (jsdom)', () => {
+  const JOGO = {
+    id: 1,
+    title: 'Jogo de Teste',
+    year: 1999,
+    platform: null,
+    engine: null,
+    company: null,
+    genre: null,
+    mode: null,
+    rating: null,
+    review: null,
+  };
+
+  /* Monta o DOM, configura os mocks do db.js e importa o main.js. */
+  async function montarModal({ api = false, edits = [] } = {}) {
+    const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
+    const domIndex = new JSDOM(html);
+    domIndex.window.document.querySelectorAll('script').forEach((s) => s.remove());
+    document.body.innerHTML = domIndex.window.document.body.innerHTML;
+    domIndex.window.close();
+    localStorage.clear();
+    localStorage.setItem('lang', 'pt-br');
+    if (edits.length) localStorage.setItem('edits-jogos', JSON.stringify(edits));
+    const db = await import('../assets/js/db.js');
+    db.apiConfigured.mockReturnValue(api);
+    db.getApiUrl.mockReturnValue(api ? 'https://api.exemplo.dev' : '');
+    db.fetchGames.mockResolvedValue([structuredClone(JOGO)]);
+    db.patchGame.mockImplementation(async (id, ed) => ({ ...JOGO, ...ed }));
+    if (edits.length) vi.stubGlobal('confirm', () => false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ games: [structuredClone(JOGO)] }) }))
+    );
+    vi.resetModules(); /* cada teste recarrega o main.js do zero */
+    await import('../assets/js/main.js');
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    return db;
+  }
+
+  function abrirCard() {
+    const li = document.querySelector('#game-list .game-item');
+    expect(li).toBeTruthy();
+    li.click();
+    const modal = document.getElementById('game-modal');
+    expect(modal).not.toBeNull();
+    return modal;
+  }
+
+  it('textarea vem ANTES do contador no panel (ordem no DOM)', async () => {
+    try {
+      await montarModal();
+      const modal = abrirCard();
+      const textarea = modal.querySelector('textarea');
+      const contador = modal.querySelector('.review-count');
+      expect(textarea.nextElementSibling).toBe(contador);
+      expect(contador.previousElementSibling).toBe(textarea);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('flash do botão salvar volta ao texto original em 1200 ms', async () => {
+    try {
+      await montarModal();
+      const modal = abrirCard();
+      const saveBtn = modal.querySelector('.btn-neon');
+      const textoOriginal = saveBtn.textContent;
+      modal.querySelectorAll('.star')[4].click(); /* nota 5 */
+      vi.useFakeTimers();
+      saveBtn.click();
+      const textoSalvo = saveBtn.textContent;
+      expect(textoSalvo).not.toBe(textoOriginal);
+      vi.advanceTimersByTime(1199);
+      expect(saveBtn.textContent).toBe(textoSalvo);
+      vi.advanceTimersByTime(1);
+      expect(saveBtn.textContent).toBe(textoOriginal);
+      vi.useRealTimers();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('API: após salvar com sucesso a edição local do jogo sai do EDITS', async () => {
+    try {
+      const db = await montarModal({ api: true, edits: [['Jogo de Teste', { rating: 4 }]] });
+      const modal = abrirCard();
+      modal.querySelectorAll('.star')[4].click(); /* muda a nota para 5 */
+      modal.querySelector('.btn-neon').click();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+
+      expect(db.patchGame).toHaveBeenCalledWith(1, { rating: 5 });
+      const edits = JSON.parse(localStorage.getItem('edits-jogos'));
+      expect(edits).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
