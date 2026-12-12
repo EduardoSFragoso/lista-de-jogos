@@ -79,3 +79,46 @@ export function navLetters(games, titleOf) {
 export function starsText(rating) {
   return '★'.repeat(rating) + '☆'.repeat(5 - rating);
 }
+
+/**
+ * Regra do botão salvar, extraída do openModal.
+ * Modo API: compara com o estado ATUAL do jogo (game.rating/game.review)
+ * e manda null para LIMPAR; review é aparada (trim).
+ * Modo local: grava só o que está preenchido (rating verdadeiro,
+ * review com trim não vazia).
+ */
+export function computeEdits(game, rating, reviewText, apiMode) {
+  const ed = {};
+  if (apiMode) {
+    if (game.rating !== rating) ed.rating = rating;
+    const review = reviewText.trim();
+    if ((game.review || '') !== review) ed.review = review || null;
+  } else {
+    if (rating) ed.rating = rating;
+    if (reviewText.trim()) ed.review = reviewText.trim();
+  }
+  return ed;
+}
+
+/**
+ * Texto do botão "copiar notas": uma linha por jogo com edição,
+ * `título — <bits>` onde bits são 'nota: N estrela(s)', 'review: …' e
+ * 'campos: k: v; …', unidos por ' — '; linhas unidas por '\n\n'.
+ * Sem nenhuma edição: '(nenhuma nota salva)'.
+ */
+export function notesText(games, edits) {
+  const lines = games
+    .filter((g) => edits.has(g.title))
+    .map((g) => {
+      const e = edits.get(g.title);
+      const bits = [];
+      if (e.rating) bits.push(`nota: ${e.rating} estrela(s)`);
+      if (e.review) bits.push(`review: ${e.review}`);
+      const fixes = Object.entries(e)
+        .filter(([k]) => !['rating', 'review'].includes(k))
+        .map(([k, v]) => `${k}: ${v}`);
+      if (fixes.length) bits.push(`campos: ${fixes.join('; ')}`);
+      return `${g.title} — ${bits.join(' — ')}`;
+    });
+  return lines.length ? lines.join('\n\n') : '(nenhuma nota salva)';
+}

@@ -21,6 +21,7 @@ vi.mock('../assets/js/db.js', () => ({
 }));
 
 import {
+  computeEdits,
   effGame,
   filterGames,
   gameTitle,
@@ -28,6 +29,7 @@ import {
   hasEdits,
   metaLine,
   navLetters,
+  notesText,
   sectionLetter,
   starsText,
 } from '../assets/js/games.js';
@@ -388,5 +390,96 @@ describe('atributos e classes do card montado pelo main.js', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('computeEdits (regra do botão salvar, extraída do openModal)', () => {
+  const jogo = { title: 'Jogo X', rating: 3, review: 'bom' };
+
+  it('modo API: nota igual e review igual → edição vazia', () => {
+    expect(computeEdits(jogo, 3, 'bom', true)).toEqual({});
+  });
+
+  it('modo API: nota alterada → só o rating novo', () => {
+    expect(computeEdits(jogo, 4, 'bom', true)).toEqual({ rating: 4 });
+  });
+
+  it('modo API: nota apagada (null) vai no corpo do PATCH', () => {
+    expect(computeEdits(jogo, null, 'bom', true)).toEqual({ rating: null });
+  });
+
+  it('modo API: review só com espaços é aparada e LIMPA (null)', () => {
+    expect(computeEdits(jogo, 3, '   ', true)).toEqual({ review: null });
+  });
+
+  it('modo API: review alterada → texto aparado', () => {
+    expect(computeEdits(jogo, 3, '  ótimo  ', true)).toEqual({ review: 'ótimo' });
+  });
+
+  it('modo API: nota e review alterados juntos', () => {
+    expect(computeEdits(jogo, 5, 'novo', true)).toEqual({ rating: 5, review: 'novo' });
+  });
+
+  it('modo API: jogo sem review e texto vazio → nada a salvar', () => {
+    expect(computeEdits({ title: 'Y', rating: 3, review: null }, 3, '', true)).toEqual({});
+  });
+
+  it('modo API: review null para texto vazio quando o jogo tinha review', () => {
+    expect(computeEdits(jogo, 3, '', true)).toEqual({ review: null });
+  });
+
+  it('modo local: rating só entra se preenchido (não grava 0 nem null); review do textarea entra', () => {
+    expect(computeEdits(jogo, null, 'bom', false)).toEqual({ review: 'bom' });
+    expect(computeEdits(jogo, 0, 'bom', false)).toEqual({ review: 'bom' });
+    expect(computeEdits(jogo, null, '   ', false)).toEqual({});
+  });
+
+  it('modo local: review só com espaços não é gravada', () => {
+    expect(computeEdits(jogo, null, '   ', false)).toEqual({});
+  });
+
+  it('modo local: review preenchida é aparada', () => {
+    expect(computeEdits(jogo, 4, '  x  ', false)).toEqual({ rating: 4, review: 'x' });
+  });
+});
+
+describe('notesText (texto do botão copiar notas, extraído do openModal)', () => {
+  it('sem edições → (nenhuma nota salva)', () => {
+    expect(notesText([{ title: 'A' }], new Map())).toBe('(nenhuma nota salva)');
+  });
+
+  it('só nota', () => {
+    const edits = new Map([['A', { rating: 4 }]]);
+    expect(notesText([{ title: 'A' }], edits)).toBe('A — nota: 4 estrela(s)');
+  });
+
+  it('só review', () => {
+    const edits = new Map([['A', { review: 'bom' }]]);
+    expect(notesText([{ title: 'A' }], edits)).toBe('A — review: bom');
+  });
+
+  it('nota + review, separados por " — "', () => {
+    const edits = new Map([['A', { rating: 4, review: 'bom' }]]);
+    expect(notesText([{ title: 'A' }], edits)).toBe('A — nota: 4 estrela(s) — review: bom');
+  });
+
+  it('campos extras entram como "campos: k: v; …" (sem rating/review)', () => {
+    const edits = new Map([['A', { year: 1999, platform: 'PC' }]]);
+    expect(notesText([{ title: 'A' }], edits)).toBe('A — campos: year: 1999; platform: PC');
+  });
+
+  it('vários jogos, separados por linha em branco; jogo sem edição ignorado', () => {
+    const edits = new Map([
+      ['A', { rating: 2 }],
+      ['B', { review: 'x' }],
+      ['C', { rating: 5 }] /* C não está na lista de jogos */,
+    ]);
+    const jogos = [{ title: 'A' }, { title: 'B' }];
+    expect(notesText(jogos, edits)).toBe('A — nota: 2 estrela(s)\n\nB — review: x');
+  });
+
+  it('rating 0 e review vazia não geram bits (linha só com o título)', () => {
+    const edits = new Map([['A', { rating: 0, review: '' }]]);
+    expect(notesText([{ title: 'A' }], edits)).toBe('A — ');
   });
 });
