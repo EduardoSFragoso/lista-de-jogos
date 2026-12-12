@@ -296,3 +296,97 @@ describe('estrutura do card montado pelo main.js', () => {
     }
   });
 });
+
+describe('atributos e classes do card montado pelo main.js', () => {
+  /* Matriz de jogos sintéticos (rating/review) e uma edição local no
+     'Jogo Neutro' (chave das edições = título ORIGINAL). Cobre:
+     tabindex="0", .missing filho direto do .title-row depois do .title,
+     has-review só por review e edited só com edição. */
+  const CASOS = [
+    { titulo: 'Só Rating', rating: 4, review: null },
+    { titulo: 'Só Review', rating: null, review: 'bom', year: 2000 },
+    { titulo: 'Nota e Review', rating: 5, review: 'ótimo', platform: 'PC' },
+    { titulo: 'Jogo Neutro', rating: null, review: null },
+    { titulo: 'Jogo Vazio', rating: null, review: null },
+  ];
+
+  function jogoSintetico(c, id) {
+    return {
+      id,
+      title: c.titulo,
+      year: c.year ?? null,
+      platform: c.platform ?? null,
+      engine: null,
+      company: null,
+      genre: null,
+      mode: null,
+      rating: c.rating,
+      review: c.review,
+    };
+  }
+
+  function liDo(titulo) {
+    const li = [...document.querySelectorAll('#game-list .game-item')].find(
+      (el) => el.querySelector('.title')?.textContent === titulo
+    );
+    expect(li, `card não renderizado: ${titulo}`).toBeTruthy();
+    return li;
+  }
+
+  it('tabindex="0"; .missing dentro do .title-row; matrizes has-review e edited', async () => {
+    const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
+    const domIndex = new JSDOM(html);
+    domIndex.window.document.querySelectorAll('script').forEach((s) => s.remove());
+    document.body.innerHTML = domIndex.window.document.body.innerHTML;
+    domIndex.window.close();
+    localStorage.clear();
+    localStorage.setItem('lang', 'pt-br');
+    localStorage.setItem(
+      'edits-jogos',
+      JSON.stringify([['Jogo Neutro', { rating: null, review: null }]])
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ games: CASOS.map(jogoSintetico) }),
+      }))
+    );
+    try {
+      vi.resetModules(); /* o 1º teste jsdom já importou o main.js */
+      await import('../assets/js/main.js');
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+
+      /* tabIndex: todo card é alcançável por Tab */
+      for (const c of CASOS) {
+        expect(liDo(c.titulo).getAttribute('tabindex')).toBe('0');
+      }
+
+      /* .missing é filho DIRETO do .title-row e vem depois do .title
+         (o 'Jogo Vazio' é o único sem rating, meta, sub e edição) */
+      const vazio = liDo('Jogo Vazio');
+      const miss = vazio.querySelector('.missing');
+      expect(miss).not.toBeNull();
+      expect(miss.parentElement).toBe(vazio.querySelector('.title-row'));
+      expect(miss.previousElementSibling?.className).toBe('title');
+      for (const c of CASOS.filter((x) => x.titulo !== 'Jogo Vazio')) {
+        expect(liDo(c.titulo).querySelector('.missing')).toBeNull();
+      }
+
+      /* has-review: só quando há review (rating sozinho NÃO conta) */
+      expect(liDo('Só Rating').classList.contains('has-review')).toBe(false);
+      expect(liDo('Só Review').classList.contains('has-review')).toBe(true);
+      expect(liDo('Nota e Review').classList.contains('has-review')).toBe(true);
+      expect(liDo('Jogo Neutro').classList.contains('has-review')).toBe(false);
+      expect(liDo('Jogo Vazio').classList.contains('has-review')).toBe(false);
+
+      /* edited: só o jogo com edição local */
+      expect(liDo('Jogo Neutro').classList.contains('edited')).toBe(true);
+      for (const c of CASOS.filter((x) => x.titulo !== 'Jogo Neutro')) {
+        expect(liDo(c.titulo).classList.contains('edited')).toBe(false);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
