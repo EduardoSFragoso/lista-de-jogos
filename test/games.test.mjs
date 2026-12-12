@@ -12,6 +12,7 @@ import {
   metaLine,
   navLetters,
   sectionLetter,
+  starsText,
 } from '../assets/js/games.js';
 
 const JOGO_BASE = {
@@ -188,5 +189,33 @@ describe('navLetters', () => {
     expect([...pt].sort()).toEqual(['O', 'Z']);
     const en = navLetters(jogos, (g) => gameTitle(g, 'en'));
     expect([...en].sort()).toEqual(['A', 'T']);
+  });
+});
+
+describe('starsText', () => {
+  it('0 → cinco vazias', () => {
+    expect(starsText(0)).toBe('☆☆☆☆☆');
+  });
+
+  it('1 → uma cheia e quatro vazias', () => {
+    expect(starsText(1)).toBe('★☆☆☆☆');
+  });
+
+  it('3 → três cheias e duas vazias', () => {
+    expect(starsText(3)).toBe('★★★☆☆');
+  });
+
+  it('5 → cinco cheias', () => {
+    expect(starsText(5)).toBe('★★★★★');
+  });
+
+  /* COMPORTAMENTO ATUAL: '★'.repeat(undefined) === '' e '☆'.repeat(NaN) === '' */
+  it('undefined → string vazia (repeat trata como 0)', () => {
+    expect(starsText(undefined)).toBe('');
+  });
+
+  /* COMPORTAMENTO ATUAL: repeat com número negativo lança RangeError */
+  it('negativo lança RangeError', () => {
+    expect(() => starsText(-1)).toThrow(RangeError);
   });
 });
