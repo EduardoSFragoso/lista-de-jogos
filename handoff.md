@@ -23,8 +23,11 @@ modal (zoom sem perda).
 ```text
 assets/          frontend (css, js, covers, fonts); em assets/js/,
                  i18n.js (dicionários PT-BR/EN), games.js (funções puras
-                 de lista: título, seções, filtro, agrupamento) e
-                 main.js (render + estado)
+                 de lista: título, seções, filtro, agrupamento,
+                 starsText) e main.js (render + estado; o renderList foi
+                 extraído em renderEmptyState, buildSectionHeader,
+                 addOpenListeners, buildCardBody e buildGameItem, todas
+                 ≤ 36 linhas, prova de equivalência por DOM)
 data/            games.json + sql pontuais
 worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
                  seed.sql)
@@ -152,9 +155,12 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   `worker/`); o sync-neon aceita input booleano `force`
   (workflow_dispatch) que injeta `SYNC_FORCE=1` para liberar as guardas
   do sync-db de propósito — em push o valor fica vazio.
-- `main.js` (~728 linhas) é um monolito deliberado (i18n + render +
-  modais): não refatorar sem rede de segurança nova e pedido explícito.
-  A rede de segurança atual é `test/frontend/*.test.mjs` (caracterização
+- `main.js` (~655 linhas) concentra i18n + render + modais. O renderList
+  foi extraído (PR 22) em funções menores com prova de equivalência por
+  DOM (innerHTML de #game-list/#letter-nav e #count idênticos byte a
+  byte: 364 jogos, PT/EN × 8 consultas × cenários com e sem edições
+  locais; interação: click, Enter, Espaço com preventDefault e tecla
+  que não abre). A rede de segurança atual é `test/frontend/*.test.mjs` (caracterização
   com jsdom, só nesses arquivos via docblock `@vitest-environment`): o
   `<body>` vem do index.html real, `db.js` é mockado com `vi.mock` e o
   `fetch` global cobre o `data/games.json`. Comportamentos atuais
