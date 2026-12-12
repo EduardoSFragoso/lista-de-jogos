@@ -24,10 +24,13 @@ modal (zoom sem perda).
 assets/          frontend (css, js, covers, fonts); em assets/js/,
                  i18n.js (dicionários PT-BR/EN), games.js (funções puras
                  de lista: título, seções, filtro, agrupamento,
-                 starsText) e main.js (render + estado; o renderList foi
-                 extraído em renderEmptyState, buildSectionHeader,
-                 addOpenListeners, buildCardBody e buildGameItem, todas
-                 ≤ 36 linhas, prova de equivalência por DOM)
+                 starsText, computeEdits, notesText) e main.js (render +
+                 estado; o renderList foi extraído em renderEmptyState,
+                 buildSectionHeader, addOpenListeners, buildCardBody e
+                 buildGameItem, e o openModal em buildModalFields,
+                 buildRatingPicker, buildReviewEditor, buildModalActions,
+                 buildSaveHandler e buildCopyHandler — todas ≤ 38 linhas,
+                 prova de equivalência por DOM + interação)
 data/            games.json + sql pontuais
 worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
                  seed.sql)
