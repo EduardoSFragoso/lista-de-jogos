@@ -1,7 +1,24 @@
+// @vitest-environment jsdom
 /* Testes das funções puras de assets/js/games.js (extraídas de main.js).
-   Ambiente node, sem DOM: descrevem o comportamento ATUAL (a lógica é a
-   mesma do main.js de onde saiu, prova por equivalência de DOM). */
-import { describe, expect, it } from 'vitest';
+   Ambiente jsdom (docblock): o arquivo é puro, exceto o último describe,
+   que caracteriza a estrutura do DOM montado pelo main.js (ordem capa→body,
+   preventDefault do Espaço e selo "missing") e precisa do jsdom.
+   Descrevem o comportamento ATUAL. */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi } from 'vitest';
+import { JSDOM } from 'jsdom';
+
+vi.mock('../assets/js/db.js', () => ({
+  apiConfigured: vi.fn(() => false),
+  fetchGames: vi.fn(),
+  getApiUrl: vi.fn(() => ''),
+  login: vi.fn(),
+  logout: vi.fn(),
+  patchGame: vi.fn(),
+  setApiUrl: vi.fn(),
+}));
 
 import {
   effGame,
@@ -217,5 +234,65 @@ describe('starsText', () => {
   /* COMPORTAMENTO ATUAL: repeat com número negativo lança RangeError */
   it('negativo lança RangeError', () => {
     expect(() => starsText(-1)).toThrow(RangeError);
+  });
+});
+
+/* ---------- estrutura do card montado pelo main.js (jsdom) ---------- */
+
+const raizRepo = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/* Jogo COM rating e SEM meta/sub: com dados reais não existe (todas as
+   linhas têm ano/plataforma ou sublinha), então o selo "missing" nele só
+   aparece se a condição do selo estiver errada (ex.: ignorar o rating). */
+const JOGO_SEM_META = {
+  id: 1,
+  title: 'Jogo de Teste',
+  year: null,
+  platform: null,
+  engine: null,
+  company: null,
+  genre: null,
+  mode: null,
+  rating: 3,
+  review: null,
+};
+
+describe('estrutura do card montado pelo main.js', () => {
+  it('capa antes do body, sem selo missing com nota e Espaço com preventDefault', async () => {
+    const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
+    const domIndex = new JSDOM(html);
+    domIndex.window.document.querySelectorAll('script').forEach((s) => s.remove());
+    document.body.innerHTML = domIndex.window.document.body.innerHTML;
+    domIndex.window.close();
+    localStorage.clear();
+    localStorage.setItem('lang', 'pt-br');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ games: [structuredClone(JOGO_SEM_META)] }),
+      }))
+    );
+    try {
+      await import('../assets/js/main.js');
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+
+      const li = document.querySelector('#game-list .game-item');
+      expect(li).not.toBeNull();
+      /* capa anexada ao li ANTES do body (ordem no DOM) */
+      expect(li.children[0].className).toBe('cover');
+      expect(li.children[1].className).toBe('game-body');
+      /* rating presente e NENHUM selo missing */
+      expect(li.querySelector('.rating')?.textContent).toBe('★★★☆☆');
+      expect(li.querySelector('.missing')).toBeNull();
+
+      /* Espaço abre o modal E chama preventDefault */
+      const ev = new KeyboardEvent('keydown', { key: ' ', cancelable: true, bubbles: true });
+      li.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.getElementById('game-modal')).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
