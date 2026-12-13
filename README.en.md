@@ -164,6 +164,16 @@ npm run check    # formatting + lints — what CI runs (must be 100% green)
 - Strict comparisons (`===`/`!==`), CSS colors in modern notation (`rgb(... / 18%)`)
 - GitHub CI blocks the push ❌ if anything breaks the standard — run `npm run check` first
 
+## ✅ Development and verification
+
+Full local check (formatting, linters and the whole test suite — 320 tests in 18 files, including frontend tests with jsdom):
+
+```bash
+npm run check && npm test
+```
+
+CI runs on every push and PR: `npm run check`, the tests (vitest), `npm audit --audit-level=high` at the root and in `worker/`, plus CodeQL and dedicated workflows for deploy/sync/backup/monitoring (`deploy-pages.yml`, `deploy-worker.yml`, `sync-neon.yml`, `backup-notas.yml`, `monitor-health.yml`). A failed workflow opens the automatic Issue `[alerta] <workflow> falhou`. The rating/review backup lives on the `backup-notas` branch (file `notas.json`); restoring is done by `tools/restore-notas.mjs` (dry-run by default) — see the backup and restore sections above.
+
 ## 🚀 Deploying to GitHub Pages
 
 1. Create a GitHub repository (name suggestions below).

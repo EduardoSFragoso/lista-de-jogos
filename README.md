@@ -179,6 +179,16 @@ npm run check    # formatação + lints — o que o CI roda (exige 100% verde)
 - Comparações estritas (`===`/`!==`), cores CSS em notação moderna (`rgb(... / 18%)`)
 - O CI no GitHub bloqueia o push ❌ se algo passar do padrão — rode `npm run check` antes
 
+## ✅ Desenvolvimento e verificação
+
+Verificação local completa (formatação, linters e toda a suíte de testes — 320 testes em 18 arquivos, incluindo os de frontend com jsdom):
+
+```bash
+npm run check && npm test
+```
+
+A CI roda a cada push e em PR: `npm run check`, os testes (vitest), o `npm audit --audit-level=high` na raiz e em `worker/`, além do CodeQL e do deploy/sincronização/backup/monitoramento em workflows próprios (`deploy-pages.yml`, `deploy-worker.yml`, `sync-neon.yml`, `backup-notas.yml`, `monitor-health.yml`). Falha de workflow abre a Issue automática `[alerta] <workflow> falhou`. O backup das notas fica na branch `backup-notas` (arquivo `notas.json`) e a restauração é o script `tools/restore-notas.mjs` (dry-run por padrão) — ver as seções de backup e restauração acima.
+
 ## 🚀 Deploy no GitHub Pages
 
 1. Crie um repositório no GitHub (veja sugestões de nome abaixo).

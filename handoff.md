@@ -36,12 +36,15 @@ assets/          frontend (css, js, covers, fonts); em assets/js/,
 data/            games.json + sql pontuais
 worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
                  seed.sql)
-tools/           scripts vivos: audit-covers, backup-notas, ci-status,
-                 fetch-covers, generate-seed, make-thumbs, pr-status,
-                 restore-notas
-test/            vitest (backup-notas, covers, frontend/main.js, games,
-                 i18n, restore-notas, sync-db, worker, worker-rotas,
-                 workflows)
+tools/           scripts vivos: alerta-falha, audit-covers, backup-notas,
+                 ci-status, fetch-covers, generate-seed, make-thumbs,
+                 pr-status, restore-notas
+test/            vitest (18 arquivos, 320 testes): alerta-falha,
+                 backup-notas, covers, csp, dependabot, dependencias,
+                 games, i18n, restore-notas, sync-db, worker,
+                 worker-rotas, workflows e frontend/ (jsdom + helpers;
+                 carregamento, config, config-extracao, fechamento,
+                 modal)
 .github/         workflows (backup-notas, deploy-pages, deploy-worker,
                  lint, monitor-health, sync-neon)
 docs/            checklists: auditoria de infraestrutura e
@@ -57,7 +60,7 @@ existem **só no Neon**; jogos novos entram **somente** pelo
 
 ```bash
 npm install        # setup (raiz); worker/ tem package próprio
-npm run check      # prettier --check + eslint + stylelint (sem testes)
+npm run check      # prettier --check + eslint + stylelint (a suíte é o npm test)
 npm test           # vitest — os testes; rode junto com o check
 npm run thumbs     # gera thumbs WebP faltantes/atualizadas (sharp)
 cd worker && npm run sync-db  # aplica games.json no Neon (usa DATABASE_URL local)
@@ -160,8 +163,13 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   `worker/`); o sync-neon aceita input booleano `force`
   (workflow_dispatch) que injeta `SYNC_FORCE=1` para liberar as guardas
   do sync-db de propósito — em push o valor fica vazio.
-- `main.js` (~655 linhas) concentra i18n + render + modais. O renderList
-  foi extraído (PR 22) em funções menores com prova de equivalência por
+- `assets/js/` está decomposto (2026-12-13): `main.js` (692 linhas) é
+  orquestração (estado, DOM, boot), `i18n.js` (94) são os dicionários e
+  `games.js` (124) é a lógica pura. Nenhuma função do `main.js` passa de
+  38 linhas — as maiores são `buildSaveHandler` (38) e `loadGames` (37).
+  Rede de segurança: 320 testes verdes (`npm test`, 18 arquivos). O
+  renderList foi extraído (PR 22) em funções menores com prova de
+  equivalência por
   DOM (innerHTML de #game-list/#letter-nav e #count idênticos byte a
   byte: 364 jogos, PT/EN × 8 consultas × cenários com e sem edições
   locais; interação: click, Enter, Espaço com preventDefault e tecla
