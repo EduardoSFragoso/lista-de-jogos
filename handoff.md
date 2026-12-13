@@ -27,9 +27,11 @@ assets/          frontend (css, js, covers, fonts); em assets/js/,
                  starsText, computeEdits, notesText) e main.js (render +
                  estado; o renderList foi extraído em renderEmptyState,
                  buildSectionHeader, addOpenListeners, buildCardBody e
-                 buildGameItem, e o openModal em buildModalFields,
+                 buildGameItem, o openModal em buildModalFields,
                  buildRatingPicker, buildReviewEditor, buildModalActions,
-                 buildSaveHandler e buildCopyHandler — todas ≤ 38 linhas,
+                 buildSaveHandler e buildCopyHandler, e o openConfig em
+                 buildConfigField, buildConfigInputs, buildLoginHandler,
+                 buildLogoutHandler e buildConfigActions — todas ≤ 38 linhas,
                  prova de equivalência por DOM + interação)
 data/            games.json + sql pontuais
 worker/          Cloudflare Worker (src/index.js, sync-db.mjs, schema.sql,
