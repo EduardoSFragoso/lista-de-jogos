@@ -499,7 +499,8 @@ describe('modal montado pelo main.js (jsdom)', () => {
   };
 
   /* Monta o DOM, configura os mocks do db.js e importa o main.js. */
-  async function montarModal({ api = false, edits = [] } = {}) {
+  async function montarModal({ api = false, edits = [], jogos = null } = {}) {
+    const lista = jogos ?? [JOGO];
     const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
     const domIndex = new JSDOM(html);
     domIndex.window.document.querySelectorAll('script').forEach((s) => s.remove());
@@ -511,12 +512,15 @@ describe('modal montado pelo main.js (jsdom)', () => {
     const db = await import('../assets/js/db.js');
     db.apiConfigured.mockReturnValue(api);
     db.getApiUrl.mockReturnValue(api ? 'https://api.exemplo.dev' : '');
-    db.fetchGames.mockResolvedValue([structuredClone(JOGO)]);
-    db.patchGame.mockImplementation(async (id, ed) => ({ ...JOGO, ...ed }));
+    db.fetchGames.mockResolvedValue(structuredClone(lista));
+    db.patchGame.mockImplementation(async (id, ed) => ({
+      ...lista.find((g) => g.id === id),
+      ...ed,
+    }));
     if (edits.length) vi.stubGlobal('confirm', () => false);
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({ ok: true, json: async () => ({ games: [structuredClone(JOGO)] }) }))
+      vi.fn(async () => ({ ok: true, json: async () => ({ games: structuredClone(lista) }) }))
     );
     vi.resetModules(); /* cada teste recarrega o main.js do zero */
     await import('../assets/js/main.js');
@@ -578,6 +582,141 @@ describe('modal montado pelo main.js (jsdom)', () => {
       expect(db.patchGame).toHaveBeenCalledWith(1, { rating: 5 });
       const edits = JSON.parse(localStorage.getItem('edits-jogos'));
       expect(edits).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('comportamento do modal montado pelo main.js (jsdom)', () => {
+  const JOGO = {
+    id: 1,
+    title: 'Jogo de Teste',
+    year: 1999,
+    platform: null,
+    engine: null,
+    company: null,
+    genre: null,
+    mode: null,
+    rating: null,
+    review: null,
+  };
+
+  async function montarModal({ api = false, jogos = null } = {}) {
+    const lista = jogos ?? [JOGO];
+    const html = readFileSync(join(raizRepo, 'index.html'), 'utf8');
+    const domIndex = new JSDOM(html);
+    domIndex.window.document.querySelectorAll('script').forEach((s) => s.remove());
+    document.body.innerHTML = domIndex.window.document.body.innerHTML;
+    domIndex.window.close();
+    localStorage.clear();
+    localStorage.setItem('lang', 'pt-br');
+    const db = await import('../assets/js/db.js');
+    db.apiConfigured.mockReturnValue(api);
+    db.getApiUrl.mockReturnValue(api ? 'https://api.exemplo.dev' : '');
+    db.fetchGames.mockResolvedValue(structuredClone(lista));
+    db.patchGame.mockImplementation(async (id, ed) => ({
+      ...lista.find((g) => g.id === id),
+      ...ed,
+    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ games: structuredClone(lista) }) }))
+    );
+    vi.resetModules(); /* cada teste recarrega o main.js do zero */
+    await import('../assets/js/main.js');
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    return db;
+  }
+
+  function abrirCard(indice = 0) {
+    const li = document.querySelectorAll('#game-list .game-item')[indice];
+    expect(li).toBeTruthy();
+    li.click();
+    return document.getElementById('game-modal');
+  }
+
+  it('API: falha do PATCH mostra o erro no botão e volta ao normal em exatamente 1800 ms', async () => {
+    try {
+      const db = await montarModal({ api: true });
+      db.patchGame.mockRejectedValue(new Error('conexão recusada'));
+      const modal = abrirCard();
+      const saveBtn = modal.querySelector('.btn-neon');
+      const textoOriginal = saveBtn.textContent;
+      modal.querySelectorAll('.star')[4].click(); /* nota 5 → ed não vazio */
+      vi.useFakeTimers();
+      saveBtn.click();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      const textoFalha = saveBtn.textContent;
+      expect(textoFalha).not.toBe(textoOriginal);
+      vi.advanceTimersByTime(1799);
+      expect(saveBtn.textContent).toBe(textoFalha);
+      vi.advanceTimersByTime(1);
+      expect(saveBtn.textContent).toBe(textoOriginal);
+      vi.useRealTimers();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('copiar com clipboard ok mostra "copiado" por exatamente 1200 ms', async () => {
+    try {
+      await montarModal();
+      const modal = abrirCard();
+      const copyBtn = modal.querySelector('.btn-ghost');
+      const textoOriginal = copyBtn.textContent;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+      });
+      vi.useFakeTimers();
+      copyBtn.click();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      const textoCopiado = copyBtn.textContent;
+      expect(textoCopiado).not.toBe(textoOriginal);
+      vi.advanceTimersByTime(1199);
+      expect(copyBtn.textContent).toBe(textoCopiado);
+      vi.advanceTimersByTime(1);
+      expect(copyBtn.textContent).toBe(textoOriginal);
+      vi.useRealTimers();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('API: botão fica desabilitado durante o PATCH pendente e volta após o sucesso', async () => {
+    try {
+      const db = await montarModal({ api: true });
+      let resolver;
+      db.patchGame.mockImplementation(
+        (id, ed) =>
+          new Promise((res) => {
+            resolver = () => res({ ...JOGO, ...ed });
+          })
+      );
+      const modal = abrirCard();
+      const saveBtn = modal.querySelector('.btn-neon');
+      modal.querySelectorAll('.star')[4].click(); /* nota 5 → ed não vazio */
+      saveBtn.click();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      expect(saveBtn.disabled).toBe(true);
+      resolver();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      expect(saveBtn.disabled).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('abrir outro jogo com modal aberto deixa exatamente UM #game-modal (o do 2º)', async () => {
+    try {
+      await montarModal({ jogos: [JOGO, { ...JOGO, id: 2, title: 'Segundo Jogo' }] });
+      abrirCard(0);
+      expect(document.querySelectorAll('#game-modal').length).toBe(1);
+      abrirCard(1);
+      const modais = document.querySelectorAll('#game-modal');
+      expect(modais.length).toBe(1);
+      expect(modais[0].querySelector('h2').textContent).toBe('Segundo Jogo');
     } finally {
       vi.unstubAllGlobals();
     }
