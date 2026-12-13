@@ -201,9 +201,23 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
 
 ## Banco: roles e recuperação
 
-- Worker e sync-neon conectam com a role **`lista_app`** (privilégio
-  mínimo: SELECT/INSERT/UPDATE/DELETE em `games`); a role dona (
-  `neondb_owner`) é só para DDL manual no SQL Editor (schema, grants).
+- **Verificado pelo dono em 2026-12-13**: a tabela `public.games`
+  pertence ao role **`neondb_owner`** (`pg_tables`). Privilégios
+  (`information_schema.role_table_grants`): `lista_app` = DELETE,
+  INSERT, SELECT, UPDATE; `neondb_owner` = DELETE, INSERT, REFERENCES,
+  SELECT, TRIGGER, TRUNCATE, UPDATE — o role da aplicação **não é
+  dono** e não tem TRUNCATE/REFERENCES/TRIGGER.
+- Worker e sync-neon conectam com a role **`lista_app`**; a role dona
+  (`neondb_owner`) é só para DDL manual no SQL Editor (schema, grants).
+  **Não verificado**: qual role o `DATABASE_URL` do Worker usa.
+- **Recomendação OPCIONAL, não implementada**: após a remoção do
+  `POST /api/games`, o Worker só precisa de SELECT e UPDATE
+  (INSERT/DELETE são do `sync-neon`); se Worker e CI usarem o mesmo
+  role, considerar um role só do Worker (UPDATE restrito a `rating`,
+  `review`, `updated_at`), validado **antes** numa branch do Neon.
+- Secrets do Worker verificados em 2026-12-13 (`wrangler secret
+list`): somente `ADMIN_PASSWORD`, `DATABASE_URL` e `SESSION_SECRET`,
+  todos `secret_text`; `ALLOWED_ORIGIN` é variável do `wrangler.toml`.
 - Após **DROP/recriação da tabela**, refazer os `grant` da `lista_app` —
   privilégios morrem com a tabela. Reconstrução completa: `schema.sql`
   - `seed.sql` no SQL Editor (perde apenas rating/review).
