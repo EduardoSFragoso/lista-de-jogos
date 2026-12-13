@@ -658,8 +658,10 @@ async function loadGames() {
       const data = await res.json();
       GAMES = data.games || [];
       /* fallback assumiu: avisa o dono no selo (traduzido pelo applyI18n)
-         e segue para o renderList — nada de #status-line (não existe) */
-      apiOffline = true;
+         e segue para o renderList — nada de #status-line (não existe).
+         Em modo local o selo segue "modo local": sem API configurada,
+         falha de rede no JSON estático não é "API indisponível". */
+      apiOffline = apiConfigured();
       updateModeBadge();
     } catch (fallbackErr) {
       $('#count').textContent = 'erro ao carregar os jogos';

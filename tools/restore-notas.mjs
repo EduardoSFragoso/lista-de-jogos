@@ -2,9 +2,10 @@
    restore-notas — caminho de volta do backup de notas
    ------------------------------------------------------------
    O backup semanal (tools/backup-notas.mjs → branch backup-notas)
-   grava notas.json com { total, jogos: [{id, title, rating, review}] }
-   só de jogos com rating ou review. Este script restaura essas notas
-   no Neon: é o PR 8 da pendência de restauração.
+   grava notas.json com { total_com_nota, total_jogos_na_base,
+   jogos: [{id, title, rating, review}] } só de jogos com rating ou
+   review (o formato antigo, com `total`, segue aceito). Este script
+   restaura essas notas no Neon.
 
    Uso (a partir da raiz):
      DATABASE_URL="postgresql://..." node tools/restore-notas.mjs \
@@ -101,6 +102,9 @@ export function carregaNotas(caminho) {
     throw new Error(`não consegui ler/parsear o arquivo ${caminho}: ${e.message}`);
   }
   valida(dados);
+  /* o valor interno `total` sai de `dados.total` (formato antigo) ou,
+     no formato atual (total_com_nota), do tamanho de `jogos` — são
+     equivalentes, pois ambos contam só as entradas com nota. */
   return {
     total: dados.total ?? dados.jogos.length,
     jogos: dados.jogos.map((j) => ({
