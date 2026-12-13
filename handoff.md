@@ -207,9 +207,11 @@ No Windows/PowerShell com política de scripts restrita, `npm` (que é um
   INSERT, SELECT, UPDATE; `neondb_owner` = DELETE, INSERT, REFERENCES,
   SELECT, TRIGGER, TRUNCATE, UPDATE — o role da aplicação **não é
   dono** e não tem TRUNCATE/REFERENCES/TRIGGER.
-- Worker e sync-neon conectam com a role **`lista_app`**; a role dona
-  (`neondb_owner`) é só para DDL manual no SQL Editor (schema, grants).
-  **Não verificado**: qual role o `DATABASE_URL` do Worker usa.
+- O handoff anterior dizia que Worker e sync-neon conectam com a role
+  **`lista_app`**; isso **NÃO foi verificado para o Worker** (o valor
+  do secret `DATABASE_URL` não é legível) — só se sabe que o role
+  `lista_app` existe, com os privilégios acima. A role dona (
+  `neondb_owner`) é só para DDL manual no SQL Editor (schema, grants).
 - **Recomendação OPCIONAL, não implementada**: após a remoção do
   `POST /api/games`, o Worker só precisa de SELECT e UPDATE
   (INSERT/DELETE são do `sync-neon`); se Worker e CI usarem o mesmo
