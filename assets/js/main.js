@@ -231,48 +231,40 @@ function fieldRowStatic(dict, labelKey, value) {
   return row;
 }
 
-function openConfig() {
-  const dict = I18N[LANG];
-  closeModals();
-  const panel = modalShell(dict.apiTitle, 'config-modal');
+/** Linha de campo do modal: rótulo + input (usada na URL e na senha). */
+function buildConfigField(labelText, input) {
+  const row = document.createElement('div');
+  row.className = 'modal-field';
+  const label = document.createElement('span');
+  label.className = 'modal-label';
+  label.textContent = labelText;
+  row.append(label, input);
+  return row;
+}
 
-  const tgt = document.createElement('p');
-  tgt.className = 'modal-label modal-hint';
-  tgt.textContent = dict.apiHint;
-  panel.appendChild(tgt);
-
-  const rowUrl = document.createElement('div');
-  rowUrl.className = 'modal-field';
-  const l1 = document.createElement('span');
-  l1.className = 'modal-label';
-  l1.textContent = dict.apiLabelUrl;
+/** Campos do modal de configuração: URL (pré-preenchida com getApiUrl())
+    e senha. Devolve as linhas prontas e os inputs, para os handlers. */
+function buildConfigInputs(dict) {
   const urlInput = document.createElement('input');
   urlInput.type = 'text';
   urlInput.className = 'modal-input';
   urlInput.placeholder = 'https://lista-api.seu-usuario.workers.dev';
   urlInput.value = getApiUrl();
-  rowUrl.append(l1, urlInput);
-  panel.appendChild(rowUrl);
 
-  const rowToken = document.createElement('div');
-  rowToken.className = 'modal-field';
-  const l2 = document.createElement('span');
-  l2.className = 'modal-label';
-  l2.textContent = dict.apiLabelPassword;
   const passInput = document.createElement('input');
   passInput.type = 'password';
   passInput.className = 'modal-input';
   passInput.placeholder = '—';
-  rowToken.append(l2, passInput);
-  panel.appendChild(rowToken);
 
-  const actions = document.createElement('div');
-  actions.className = 'modal-actions';
-  const saveBtn = document.createElement('button');
-  saveBtn.type = 'button';
-  saveBtn.className = 'btn-neon';
-  saveBtn.textContent = dict.apiSave;
-  saveBtn.addEventListener('click', async () => {
+  const rowUrl = buildConfigField(dict.apiLabelUrl, urlInput);
+  const rowToken = buildConfigField(dict.apiLabelPassword, passInput);
+  return { rowUrl, rowToken, urlInput, passInput };
+}
+
+/** Handler do botão salvar: login, limpa a senha, fecha e recarrega aos
+    800 ms; na falha registra no console e recupera o botão aos 1800 ms. */
+function buildLoginHandler(dict, saveBtn, urlInput, passInput) {
+  return async () => {
     saveBtn.disabled = true;
     try {
       await login(urlInput.value, passInput.value);
@@ -290,20 +282,53 @@ function openConfig() {
         saveBtn.disabled = false;
       }, 1800);
     }
-  });
-  const clearBtn = document.createElement('button');
-  clearBtn.type = 'button';
-  clearBtn.className = 'btn-ghost';
-  clearBtn.textContent = dict.apiClear;
-  clearBtn.addEventListener('click', async () => {
+  };
+}
+
+/** Handler do botão limpar: logout (erro engolido), apaga a URL persistida,
+    limpa os campos e recarrega a lista em modo local. */
+function buildLogoutHandler(urlInput, passInput) {
+  return async () => {
     await logout().catch(() => {});
     setApiUrl('');
     urlInput.value = '';
     passInput.value = '';
     loadGames();
-  });
+  };
+}
+
+/** Ações do modal de configuração: salvar (login) e limpar (logout). */
+function buildConfigActions(dict, urlInput, passInput) {
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'btn-neon';
+  saveBtn.textContent = dict.apiSave;
+  saveBtn.addEventListener('click', buildLoginHandler(dict, saveBtn, urlInput, passInput));
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'btn-ghost';
+  clearBtn.textContent = dict.apiClear;
+  clearBtn.addEventListener('click', buildLogoutHandler(urlInput, passInput));
   actions.append(saveBtn, clearBtn);
-  panel.appendChild(actions);
+  return actions;
+}
+
+function openConfig() {
+  const dict = I18N[LANG];
+  closeModals();
+  const panel = modalShell(dict.apiTitle, 'config-modal');
+
+  const tgt = document.createElement('p');
+  tgt.className = 'modal-label modal-hint';
+  tgt.textContent = dict.apiHint;
+  panel.appendChild(tgt);
+
+  const { rowUrl, rowToken, urlInput, passInput } = buildConfigInputs(dict);
+  panel.append(rowUrl, rowToken);
+
+  panel.appendChild(buildConfigActions(dict, urlInput, passInput));
 
   urlInput.focus({ preventScroll: true });
 }
