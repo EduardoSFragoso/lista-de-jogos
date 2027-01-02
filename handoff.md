@@ -237,6 +237,18 @@ list`): somente `ADMIN_PASSWORD`, `DATABASE_URL` e `SESSION_SECRET`,
 
 ## Pendências
 
+- **Override do `ws` RECRIADO (2027-01-02, TEMPORÁRIO)**: novos
+  advisories high do `ws` (GHSA-rx28-c24h-x234, w7p6-25gg-jppr,
+  8862-65x6-997w, 25qv-j4h4-x525; faixa **8.0.0–8.23.3**, corrigido em
+  8.23.4) atingem o `ws@8.23.1` fixado pelo miniflare do wrangler
+  4.173.1 — `npm audit` no worker acusa 3 high na main. Solução:
+  `"overrides": { "ws": "8.23.4" }` em `worker/package.json` (exato) +
+  lock regenerado (só a entrada do `ws` muda). `npm ls ws` mostra
+  `ws@8.23.4 overridden`; audit 0. **Remover quando** o miniflare do
+  wrangler fixar `ws >= 8.23.4` nativamente (conferir `npm ls ws`
+  em `worker/`); a trava em `test/dependencias.test.mjs` (b/c) exige
+  o override exato e a versão mínima 8.23.4. O item abaixo (remoção de
+  2026-12-11) está superado por este.
 - **Override do `ws` REMOVIDO (2026-12-11)**: o miniflare do wrangler
   4.171.0 (5.20261201.0-beta) pina `ws` 8.23.1, que corrige o advisory
   high GHSA-37g9-w4hg-h9qr sem override. `worker/package.json` não tem
